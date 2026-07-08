@@ -5,9 +5,34 @@ const { citizenTokenVerify, staffTokenVerify, adminTokenVerify } = require("../m
 
 ActivityRouter.get("/citizen", citizenTokenVerify, async (req, res) => {
   try {
+    const limit = Math.min(Number(req.query.limit) || 10, 10);
     const items = await Activitymodel.find({ userType: "citizen", userId: req.citizen._id })
       .sort({ createdAt: -1 })
-      .limit(20);
+      .limit(limit);
+    res.status(200).send({ items });
+  } catch (err) {
+    res.status(500).send({ msg: "Failed to fetch activity", error: err.message });
+  }
+});
+
+ActivityRouter.get("/staff", staffTokenVerify, async (req, res) => {
+  try {
+    const limit = Math.min(Number(req.query.limit) || 10, 10);
+    const items = await Activitymodel.find({ userType: "staff", userId: req.staff._id })
+      .sort({ createdAt: -1 })
+      .limit(limit);
+    res.status(200).send({ items });
+  } catch (err) {
+    res.status(500).send({ msg: "Failed to fetch activity", error: err.message });
+  }
+});
+
+ActivityRouter.get("/admin", adminTokenVerify, async (req, res) => {
+  try {
+    const limit = Math.min(Number(req.query.limit) || 10, 10);
+    const items = await Activitymodel.find({ userType: "admin", userId: req.admin._id })
+      .sort({ createdAt: -1 })
+      .limit(limit);
     res.status(200).send({ items });
   } catch (err) {
     res.status(500).send({ msg: "Failed to fetch activity", error: err.message });
@@ -16,5 +41,4 @@ ActivityRouter.get("/citizen", citizenTokenVerify, async (req, res) => {
 
 
 module.exports = ActivityRouter;
-
 

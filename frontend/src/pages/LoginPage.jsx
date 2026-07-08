@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Mail, Lock } from 'lucide-react';
 import UserTypeSelector from '../components/UserTypeSelector';
-import { apiCall } from '../utils/api';
+import NotificationBanner from '../components/NotificationBanner';
+import { apiCall, extractErrorMessage } from '../utils/api';
 
 const LoginPage = () => {
   const navigate = useNavigate();
   const [userType, setUserType] = useState('citizen');
   const [formData, setFormData] = useState({ email: '', password: '' });
+  const [notification, setNotification] = useState(null);
 
   const handleInputChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -28,49 +30,50 @@ const LoginPage = () => {
 
       const data = await response.json();
       if (response.ok) {
-        alert(`Welcome back, ${userType}!`);
         localStorage.setItem('token', data.token);
+        setNotification({ type: 'success', message: data.msg || `Welcome back, ${userType}!` });
         
         if(userType === 'citizen') navigate('/dashboard/citizen', { state: { userData: data.Citizen } });
-        if(userType === 'staff') navigate('/dashboard/staff', { state: { staffData: data } });
-        if(userType === 'admin') navigate('/dashboard/admin', { state: { adminData: data } });
+        if(userType === 'staff') navigate('/dashboard/staff', { state: { staffData: data.Staff } });
+        if(userType === 'admin') navigate('/dashboard/admin', { state: { adminData: data.admin } });
       } else {
-        alert(data.message || 'Login failed');
+        setNotification({ type: 'error', message: extractErrorMessage({ response: { data } }, 'Login failed') });
       }
     } catch (error) {
       console.error('Login error:', error);
-      alert('Network error. Please try again.');
+      setNotification({ type: 'error', message: extractErrorMessage(error, 'Network error. Please try again.') });
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 flex items-center justify-center px-4 py-12">
+    <div className="min-h-screen bg-[#f6f8fb] flex items-center justify-center px-4 py-12">
+      <NotificationBanner message={notification?.message} type={notification?.type} onClose={() => setNotification(null)} />
       <div className="max-w-md w-full">
         <div className="text-center mb-8">
           <button 
             onClick={() => navigate('/')}
-            className="mb-6 text-white/60 hover:text-white transition cursor-pointer"
+            className="mb-6 text-slate-500 hover:text-slate-950 transition cursor-pointer"
           >
-            ← Back to Home 
+            Back to Home 
           </button>
-          <h2 className="text-4xl font-bold text-white mb-2">Welcome Back</h2>
-          <p className="text-white/60">Sign in to your account</p>
+          <h2 className="text-4xl font-bold text-slate-950 mb-2">Welcome Back</h2>
+          <p className="text-slate-600">Sign in to your account</p>
         </div>
 
-        <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 border border-white/20">
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
           <UserTypeSelector userType={userType} setUserType={setUserType} />
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-white/80 mb-2 text-sm">Email</label>
+              <label className="block text-slate-700 mb-2 text-sm">Email</label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white/40" size={20} />
+                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={20} />
                 <input
                   type="email"
                   name="email"
                   value={formData.email}
                   onChange={handleInputChange}
-                  className="w-full bg-white/5 border border-white/20 rounded-lg py-3 pl-12 pr-4 text-white placeholder-white/40 focus:outline-none focus:border-yellow-400 transition"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-lg py-3 pl-12 pr-4 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-cyan-500 transition"
                   placeholder="your.email@example.com"
                   required
                 />
@@ -78,42 +81,42 @@ const LoginPage = () => {
             </div>
 
             <div>
-              <label className="block text-white/80 mb-2 text-sm">Password</label>
+              <label className="block text-slate-700 mb-2 text-sm">Password</label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white/40" size={20} />
+                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={20} />
                 <input
                   type="password"
                   name="password"
                   value={formData.password}
                   onChange={handleInputChange}
-                  className="w-full bg-white/5 border border-white/20 rounded-lg py-3 pl-12 pr-4 text-white placeholder-white/40 focus:outline-none focus:border-yellow-400 transition"
-                  placeholder="••••••••"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-lg py-3 pl-12 pr-4 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-cyan-500 transition"
+                  placeholder="Password"
                   required
                 />
               </div>
             </div>
 
             <div className="flex items-center justify-between text-sm">
-              <label className="flex items-center text-white/60">
+              <label className="flex items-center text-slate-600">
                 <input type="checkbox" className="mr-2 cursor-pointer" />
                 Remember me
               </label>
-              <a href="#" className="text-yellow-400 hover:text-yellow-300">Forgot password?</a>
+              <a href="#" className="text-cyan-600 hover:text-cyan-700">Forgot password?</a>
             </div>
 
             <button
               type="submit"
-              className="w-full bg-gradient-to-r from-yellow-400 to-orange-500 text-white py-3 rounded-lg font-semibold hover:shadow-lg hover:scale-105 transition cursor-pointer"
+              className="w-full bg-slate-950 text-white py-3 rounded-lg font-semibold hover:bg-slate-800 transition cursor-pointer"
             >
               Sign In as {userType.charAt(0).toUpperCase() + userType.slice(1)}
             </button>
           </form>
 
-          <div className="mt-6 text-center text-white/60 text-sm">
+          <div className="mt-6 text-center text-slate-600 text-sm">
             Don't have an account?{' '}
             <button 
               onClick={() => navigate('/signup')}
-              className="text-yellow-400 hover:text-yellow-300 font-semibold cursor-pointer"
+              className="text-cyan-600 hover:text-cyan-700 font-semibold cursor-pointer"
             >
               Sign up
             </button>

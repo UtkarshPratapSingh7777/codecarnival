@@ -9,32 +9,43 @@ const {loginschema}=require("../utils/loginvalidation");
 const { adminTokenVerify } = require("../middleware/auth");
 const { Staffmodel } = require("../models/Staff");
 // const { verifyviatoken } = require("../middleware/auth");
+const serializeAdmin = (admin) => ({
+    _id: admin._id,
+    name: admin.name,
+    email: admin.email,
+    dept: admin.dept,
+    location: admin.location,
+    phone: admin.phone,
+    createdAt: admin.createdAt,
+    updatedAt: admin.updatedAt,
+});
+
 Adminrouter.post("/register",async(req,res)=>{ 
-    const {success}=adminregisterSchema.safeParse(req.body);
-    if(!success){
-        return res.status(400).send({msg:"Invalid input",error:adminregisterSchema.error});
+    const parsed=adminregisterSchema.safeParse(req.body);
+    if(!parsed.success){
+        return res.status(400).send({msg:"Invalid input",error:parsed.error.flatten()});
     }
-    let {name,email,password,dept,location}=req.body;
+    let {name,email,password,dept,location}=parsed.data;
     try{
         const existingAdmin=await Adminmodel.findOne({email});
         if(existingAdmin){
             return res.status(400).send({msg:"Admin already exists"});
         }
         const passwordHash=await bcrypt.hash(password,10);
-        location={city:location.city.toLowerCase()};
+        location={city:location.city.toLowerCase().trim()};
         const admin=await Adminmodel.create({name,email,passwordHash,dept,location});
         const token=jwt.sign({adminId:admin._id},JWT_SECRET,{expiresIn:"1h"});
-        res.status(201).send({msg:"Admin registered successfully",admin:admin,token:token});
+        res.status(201).send({msg:"Admin registered successfully",admin:serializeAdmin(admin),token:token});
     }catch(err){
         res.status(400).send({msg:"Registration failed",error:err.message});
     }
 });
 Adminrouter.post("/login",async(req,res)=>{ 
-    const {success}=loginschema.safeParse(req.body);
-    if(!success){
-        return res.status(400).send({msg:"Invalid input",error:loginschema.error});
+    const parsed=loginschema.safeParse(req.body);
+    if(!parsed.success){
+        return res.status(400).send({msg:"Invalid input",error:parsed.error.flatten()});
     }
-    const {email,password}=req.body;
+    const {email,password}=parsed.data;
     try{
         const admin=await Adminmodel.findOne({email});
         if(!admin){
@@ -45,7 +56,7 @@ Adminrouter.post("/login",async(req,res)=>{
             return res.status(400).send({msg:"Invalid credentials"});
         }
         const token=jwt.sign({adminId:admin._id},JWT_SECRET,{expiresIn:"1h"});
-        res.status(200).send({msg:"Login successful",admin:admin,token:token});
+        res.status(200).send({msg:"Login successful",admin:serializeAdmin(admin),token:token});
     }catch(err){
         res.status(500).send({msg:"Login failed",error:err.message});
     }
@@ -53,7 +64,7 @@ Adminrouter.post("/login",async(req,res)=>{
 Adminrouter.get("/staff/all",adminTokenVerify,async(req,res)=>{
     try{
         const adminId=req.admin._id;
-        const staffList=await Staffmodel.find({adminId:adminId});
+        const staffList=await Staffmodel.find({adminId:adminId}).select("-passwordHash").sort({ taskCount: 1, name: 1 });
         res.status(200).send({msg:"Staff fetched successfully",staff:staffList});
     }catch(err){
         res.status(500).send({msg:"Failed to fetch staff",error:err.message});

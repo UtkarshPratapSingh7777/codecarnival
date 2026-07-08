@@ -19,6 +19,8 @@ import {
   User,
 } from "lucide-react";
 import axios from "axios";
+import { API_BASE_URL, extractErrorMessage } from "../utils/api";
+import NotificationBanner from "../components/NotificationBanner";
 
 const CitizenDashboard = () => {
   const location = useLocation();
@@ -29,13 +31,14 @@ const CitizenDashboard = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
   const [selectedComplaint, setSelectedComplaint] = useState(null);
+  const [notification, setNotification] = useState(null);
 
   const [complaints, setComplaints] = useState([]);
   useEffect(() => {
     const fetchComplaints = async () => {
       try {
         const response = await axios.get(
-          `http://localhost:3000/api/complaints/citizen`,
+          `${API_BASE_URL}/complaints/citizen`,
           {
             headers: {
               Authorization: localStorage.getItem("token"),
@@ -46,7 +49,7 @@ const CitizenDashboard = () => {
         setComplaints(response.data.complaints);
       } catch (error) {
         console.error("Error fetching complaints:", error);
-        alert("Failed to load complaints. Please try again later.");
+        setNotification({ type: "error", message: extractErrorMessage(error, "Failed to load complaints. Please try again later.") });
       }
     };
 
@@ -141,6 +144,12 @@ const CitizenDashboard = () => {
     inProgress: complaints.filter((c) => c.status === "in-progress").length,
     resolved: complaints.filter((c) => c.status.includes("resolved")).length,
     escalated: complaints.filter((c) => c.status === "escalated").length,
+    overdue: complaints.filter(
+      (c) =>
+        c.dueDate &&
+        ["open", "in-progress", "escalated"].includes(c.status) &&
+        new Date(c.dueDate) < new Date()
+    ).length,
   };
 
   const formatDate = (dateString) => {
@@ -151,6 +160,38 @@ const CitizenDashboard = () => {
       hour: "2-digit",
       minute: "2-digit",
     });
+  };
+
+  const canEscalate = (complaint) =>
+    ["open", "in-progress"].includes(complaint.status);
+
+  const isOverdue = (complaint) =>
+    complaint.dueDate &&
+    ["open", "in-progress", "escalated"].includes(complaint.status) &&
+    new Date(complaint.dueDate) < new Date();
+
+  const handleEscalate = async (complaint, event) => {
+    event.stopPropagation();
+    try {
+      const response = await axios.put(
+        `${API_BASE_URL}/complaints/escalate/${complaint._id}`,
+        { reason: "Citizen requested urgent review from dashboard" },
+        {
+          headers: {
+            Authorization: localStorage.getItem("token"),
+          },
+        }
+      );
+      setComplaints((prev) =>
+        prev.map((item) =>
+          item._id === complaint._id ? response.data.complaint : item
+        )
+      );
+      setNotification({ type: "success", message: response.data.msg || "Complaint escalated for urgent admin review." });
+    } catch (error) {
+      console.error("Error escalating complaint:", error);
+      setNotification({ type: "error", message: extractErrorMessage(error, "Failed to escalate complaint") });
+    }
   };
 
   if (currentView === "raise-complaint") {
@@ -176,34 +217,34 @@ const CitizenDashboard = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-900 via-indigo-900 to-purple-900">
-      <header className="w-full bg-black/20 backdrop-blur-lg border-b border-white/10 relative z-[60]">
+    <div className="min-h-screen bg-[#f6f8fb] text-slate-950">
+      <header className="w-full border-b border-slate-200 bg-white/90 backdrop-blur-sm relative z-60">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-4">
             <div>
-              <div className="flex items-center space-x-2 ">
-                <div className="w-10 h-10 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-lg flex items-center justify-center">
-                  <span className="text-white font-bold text-xl">CC</span>
-                </div>
-                <div className="text-orange-400  font-bold text-2xl">
-                  Caravan Chronicle
+              <div className="flex items-center space-x-2">
+                <div className="w-10 h-10 bg-gradient-to-br from-green-300 to-green-500 rounded-lg flex items-center justify-center">
+              <span className="text-white font-bold text-xl">G</span>
+            </div>
+                <div className="text-slate-950 font-bold text-2xl">
+                  Grievio
                 </div>
               </div>
-              <p className="text-sm text-blue-200 mt-1">
+              <p className="text-sm text-slate-600 mt-1">
                 Welcome back, {userData.name[0]+userData.name.slice(1).toLowerCase()}
               </p>
             </div>
-            <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-3">
               <ActivityBell userType="citizen" />
-              <div className="flex items-center space-x-3 bg-white/10 backdrop-blur-lg rounded-lg px-4 py-2 border border-white/20">
-                <User className="w-5 h-5 text-white" />
-                <span className="text-sm font-medium text-white">
+              <div className="flex items-center space-x-3 bg-slate-100 rounded-lg px-4 py-2 border border-slate-200">
+                <User className="w-5 h-5 text-slate-700" />
+                <span className="text-sm font-medium text-slate-800">
                   {userData?.name || "User"}
                 </span>
               </div>
               <button
                 onClick={handleLogout}
-                className="px-5 py-2.5 bg-red-500 text-white font-medium rounded-lg hover:bg-red-600 transition cursor-pointer"
+                className="px-5 py-2.5 bg-slate-950 text-white font-medium rounded-lg hover:bg-slate-800 transition cursor-pointer"
               >
                 Logout
               </button>
@@ -213,80 +254,80 @@ const CitizenDashboard = () => {
       </header>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
-          <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-6 mb-8">
+          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-white/70">
-                  Total Complaints
-                </p>
-                <p className="text-3xl font-bold text-white mt-2">
-                  {stats.total}
-                </p>
+                <p className="text-sm font-medium text-slate-500">Total Complaints</p>
+                <p className="text-3xl font-bold text-slate-950 mt-2">{stats.total}</p>
               </div>
-              <div className="bg-blue-500/20 p-3 rounded-lg">
-                <MessageSquare className="w-6 h-6 text-blue-300" />
+              <div className="bg-cyan-50 p-3 rounded-lg">
+                <MessageSquare className="w-6 h-6 text-cyan-600" />
               </div>
             </div>
           </div>
 
-          <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20">
+          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-white/70">Open</p>
-                <p className="text-3xl font-bold text-yellow-600 mt-2">
-                  {stats.open}
-                </p>
+                <p className="text-sm font-medium text-slate-500">Overdue</p>
+                <p className="text-3xl font-bold text-red-600 mt-2">{stats.overdue}</p>
               </div>
-              <div className="bg-blue-500/20 p-3 rounded-lg">
-                <AlertCircle className="w-6 h-6 text-yellow-600" />
+              <div className="bg-red-50 p-3 rounded-lg">
+                <Calendar className="w-6 h-6 text-red-600" />
               </div>
             </div>
           </div>
 
-          <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20">
+          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-white/70">In Progress</p>
-                <p className="text-3xl font-bold text-blue-400 mt-2">
-                  {stats.inProgress}
-                </p>
+                <p className="text-sm font-medium text-slate-500">Open</p>
+                <p className="text-3xl font-bold text-amber-600 mt-2">{stats.open}</p>
               </div>
-              <div className="bg-blue-500/20 p-3 rounded-lg">
-                <Clock className="w-6 h-6 text-blue-300" />
+              <div className="bg-amber-50 p-3 rounded-lg">
+                <AlertCircle className="w-6 h-6 text-amber-600" />
               </div>
             </div>
           </div>
 
-          <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20">
+          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-white/70">Resolved</p>
-                <p className="text-3xl font-bold text-green-400 mt-2">
-                  {stats.resolved}
-                </p>
+                <p className="text-sm font-medium text-slate-500">In Progress</p>
+                <p className="text-3xl font-bold text-blue-600 mt-2">{stats.inProgress}</p>
               </div>
-              <div className="bg-green-500/20 p-3 rounded-lg">
-                <CheckCircle className="w-6 h-6 text-green-300" />
+              <div className="bg-blue-50 p-3 rounded-lg">
+                <Clock className="w-6 h-6 text-blue-600" />
               </div>
             </div>
           </div>
 
-          <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20">
+          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-white/70">Escalated</p>
-                <p className="text-3xl font-bold text-red-600 mt-2">
-                  {stats.escalated}
-                </p>
+                <p className="text-sm font-medium text-slate-500">Resolved</p>
+                <p className="text-3xl font-bold text-emerald-600 mt-2">{stats.resolved}</p>
               </div>
-              <div className="bg-blue-500/20 p-3 rounded-lg">
+              <div className="bg-emerald-50 p-3 rounded-lg">
+                <CheckCircle className="w-6 h-6 text-emerald-600" />
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-slate-500">Escalated</p>
+                <p className="text-3xl font-bold text-red-600 mt-2">{stats.escalated}</p>
+              </div>
+              <div className="bg-red-50 p-3 rounded-lg">
                 <XCircle className="w-6 h-6 text-red-600" />
               </div>
             </div>
           </div>
         </div>
-        <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 mb-6 border  border-white/20">
+        <div className="rounded-xl border border-slate-200 bg-white p-6 mb-6 shadow-sm">
           <div className="flex flex-col md:flex-row md:items-center md:justify-center gap-4">
             
             <button
@@ -298,7 +339,7 @@ const CitizenDashboard = () => {
             </button>
           </div>
         </div>
-        <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 mb-6 border border-white/20">
+        <div className="rounded-xl border border-slate-200 bg-white p-6 mb-6 shadow-sm">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             {/* <button
               onClick={() => setCurrentView("raise-complaint")}
@@ -307,39 +348,31 @@ const CitizenDashboard = () => {
               <Plus className="w-5 h-5 mr-2" />
               Raise New Complaint
             </button> */}
-            <h2 className="text-xl font-bold text-white flex items-center gap-2">
+            <h2 className="text-xl font-bold text-slate-950 flex items-center gap-2">
               <Activity className="w-6 h-6" />
               My Complaints
             </h2>
             <div className="flex flex-col sm:flex-row gap-4">
-              <div className="relative flex-1 sm:min-w-[300px]">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <div className="relative flex-1 sm:min-w-75">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
                 <input
                   type="text"
                   placeholder="Search by ticket ID, title..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 bg-white/10 border border-white/20 text-white placeholder-white/50 rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-transparent"
+                  className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
                 />
               </div>
 
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                className="px-4 py-2 bg-white/10 border border-white/20 text-white rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-transparent cursor-pointer"
+                className="px-4 py-2 bg-slate-50 border border-slate-200 text-slate-900 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent cursor-pointer"
               >
-                <option value="all" className="bg-gray-800">
-                  Status
-                </option>
-                <option value="open" className="bg-gray-800">
-                  Open
-                </option>
-                <option value="in-progress" className="bg-gray-800">
-                  In Progress
-                </option>
-                <option value="resolved-stafflevel" className="bg-gray-800">
-                  Resolved
-                </option>
+                <option value="all">Status</option>
+                <option value="open">Open</option>
+                <option value="in-progress">In Progress</option>
+                <option value="resolved-stafflevel">Resolved</option>
               </select>
             </div>
           </div>
@@ -347,9 +380,9 @@ const CitizenDashboard = () => {
 
         <div className="space-y-4">
           {filteredComplaints.length === 0 ? (
-            <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-12 text-center border border-white/20">
-              <AlertCircle className="w-16 h-16 text-white/50 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-white mb-2">
+            <div className="rounded-xl border border-slate-200 bg-white p-12 text-center shadow-sm">
+              <AlertCircle className="w-16 h-16 text-slate-400 mx-auto mb-4" />
+              <h3 className="text-lg font-semibold text-slate-950 mb-2">
                 No complaints found
               </h3>
               <p className="text-gray-600 mb-6">
@@ -375,7 +408,7 @@ const CitizenDashboard = () => {
                   setSelectedComplaint(complaint);
                   setCurrentView("view-complaint");
                 }}
-                className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20 hover:bg-white/15 transition"
+                className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-md transition"
               >
                 <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
                   <div className="flex-1">
@@ -409,14 +442,14 @@ const CitizenDashboard = () => {
                           </span>
                         </div>
 
-                        <h3 className="text-lg font-bold  text-white mb-2">
+                        <h3 className="text-lg font-bold text-slate-950 mb-2">
                           {complaint.title}
                         </h3>
-                        <p className="text-white/70 text-sm mb-3 line-clamp-2">
+                        <p className="text-slate-600 text-sm mb-3 line-clamp-2">
                           {complaint.description}
                         </p>
 
-                        <div className="flex flex-wrap items-center gap-4 text-sm text-white/60">
+                        <div className="flex flex-wrap items-center gap-4 text-sm text-slate-500">
                           <span className="inline-flex items-center gap-1">
                             <Filter className="w-4 h-4" />
                             {getDeptLabel(complaint.dept)}
@@ -438,6 +471,12 @@ const CitizenDashboard = () => {
                               )}
                             </span>
                           )}
+                          {isOverdue(complaint) && (
+                            <span className="inline-flex items-center gap-1 text-red-300 font-semibold">
+                              <XCircle className="w-4 h-4" />
+                              Overdue
+                            </span>
+                          )}
                         </div>
 
                         {complaint.remarks.length > 0 && (
@@ -448,9 +487,22 @@ const CitizenDashboard = () => {
                             </span>
                           </div>
                         )}
+                        {complaint.priorityReason && (
+                          <p className="mt-3 text-xs text-cyan-100/80">
+                            Priority: {complaint.prioritySource || "system"} - {complaint.priorityReason}
+                          </p>
+                        )}
                       </div>
                     </div>
                   </div>
+                  {canEscalate(complaint) && (
+                    <button
+                      onClick={(event) => handleEscalate(complaint, event)}
+                      className="self-start rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100"
+                    >
+                      Escalate
+                    </button>
+                  )}
                 </div>
               </div>
             ))
@@ -470,13 +522,13 @@ const RaiseComplaintPage = ({ onBack, userData, setComplaints }) => {
       lat: "",
       lng: "",
     },
-    priority: "medium",
     photoUrl: null,
   });
 
   const [photoPreview, setPhotoPreview] = useState(null);
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [notification, setNotification] = useState(null);
 
   const departments = [
     { value: "roads", label: "Roads", icon: "🛣️" },
@@ -484,12 +536,6 @@ const RaiseComplaintPage = ({ onBack, userData, setComplaints }) => {
     { value: "waste", label: "Waste Management", icon: "🗑️" },
     { value: "electricity", label: "Electricity", icon: "⚡" },
     { value: "other", label: "Other", icon: "📋" },
-  ];
-
-  const priorities = [
-    { value: "low", label: "Low", color: "green" },
-    { value: "medium", label: "Medium", color: "yellow" },
-    { value: "high", label: "High", color: "red" },
   ];
 
   const handleInputChange = (e) => {
@@ -550,7 +596,7 @@ const RaiseComplaintPage = ({ onBack, userData, setComplaints }) => {
           }));
         },
         (error) => {
-          alert("Unable to retrieve location. Please enter manually.");
+          setNotification({ type: "error", message: "Unable to retrieve location. Please enter manually." });
         }
       );
     }
@@ -579,14 +625,13 @@ const RaiseComplaintPage = ({ onBack, userData, setComplaints }) => {
       payload.append("description", formData.description);
       payload.append("dept", formData.dept);
       payload.append("location", JSON.stringify(formData.location));
-      payload.append("priority", formData.priority);
       payload.append("citizenId", userData.citizenId);
       if (formData.photoUrl instanceof File) {
         payload.append("photo", formData.photoUrl);
       }
 
       const response = await axios.post(
-        "http://localhost:3000/api/complaints/create",
+        `${API_BASE_URL}/complaints/create`,
         payload,
         {
           headers: {
@@ -596,33 +641,32 @@ const RaiseComplaintPage = ({ onBack, userData, setComplaints }) => {
         }
       );
       setComplaints((prev) => [...prev, response.data.complaint]);
-      console.log("Complaint submitted:", response.data);
-      alert("Complaint raised successfully!");
+      setNotification({ type: "success", message: response.data.msg || "Complaint raised successfully!" });
       onBack();
     } catch (error) {
       console.error("Error submitting complaint:", error);
-      alert("Failed to submit complaint. Please try again.");
+      setNotification({ type: "error", message: extractErrorMessage(error, "Failed to submit complaint. Please try again.") });
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-900 via-indigo-900 to-purple-900">
-      <header className=" w-full bg-black/20 border-b border-white/10">
+    <div className="min-h-screen bg-[linear-gradient(135deg,#f8fbff_0%,#eef4ff_48%,#f8fafc_100%)]">
+      <header className="w-full border-b border-slate-200 bg-white/90 backdrop-blur-sm">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center gap-4">
             <button
               onClick={onBack}
-              className="p-2 text-gray-600 hover:cursor-pointer hover:text-white hover:bg-blue-800 rounded-lg transition"
+              className="p-2 text-slate-600 hover:cursor-pointer hover:text-slate-950 hover:bg-slate-100 rounded-lg transition"
             >
-              <ArrowLeft className="w-6 h-6 text-orange-400 " />
+              <ArrowLeft className="w-6 h-6" />
             </button>
             <div>
-              <h1 className="text-2xl font-bold text-orange-400">
+              <h1 className="text-2xl font-bold text-slate-950">
                 Raise New Complaint
               </h1>
-              <p className="text-sm mt-1 text-blue-200">
+              <p className="text-sm mt-1 text-slate-600">
                 Fill in the details below to register your complaint
               </p>
             </div>
@@ -632,13 +676,12 @@ const RaiseComplaintPage = ({ onBack, userData, setComplaints }) => {
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 ">
         <form
-          // action="/api/complaints/create" method="post" enctype="multipart/form-data"
           onSubmit={handleSubmit}
-          className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20"
+          className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
         >
           <div className="mb-6">
-            <label className="block  text-sm font-semibold text-white mb-2">
-              Complaint Title <span className="text-white">*</span>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
+              Complaint Title <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
@@ -646,17 +689,17 @@ const RaiseComplaintPage = ({ onBack, userData, setComplaints }) => {
               value={formData.title}
               onChange={handleInputChange}
               placeholder="Brief description of the issue"
-              className={`w-full px-4 py-3 text-white border ${
-                errors.title ? "border-red-500" : "border-white/20"
-              } rounded-lg focus:ring-2 focus:ring-blue-500 placeholder-white/60 focus:border-transparent`}
+              className={`w-full px-4 py-3 text-slate-900 border ${
+                errors.title ? "border-red-500" : "border-slate-200"
+              } rounded-lg focus:ring-2 focus:ring-cyan-500 placeholder-slate-400 bg-slate-50 focus:border-transparent`}
             />
             {errors.title && (
               <p className="text-red-500 text-sm mt-1">{errors.title}</p>
             )}
           </div>
           <div className="mb-6">
-            <label className="block text-sm font-semibold text-white mb-3">
-              Department <span className="text-white">*</span>
+            <label className="block text-sm font-semibold text-slate-700 mb-3">
+              Department <span className="text-red-500">*</span>
             </label>
             <div className="grid grid-cols-2 md:grid-cols-5  gap-3">
               {departments.map((dept) => (
@@ -666,16 +709,16 @@ const RaiseComplaintPage = ({ onBack, userData, setComplaints }) => {
                   onClick={() =>
                     setFormData((prev) => ({ ...prev, dept: dept.value }))
                   }
-                  className={`p-4 rounded-lg hover:cursor-pointer hover:bg-white/20 border-1 transition ${
+                  className={`p-4 rounded-lg hover:cursor-pointer border transition ${
                     formData.dept === dept.value
-                      ? "border-blue-500 bg-gradient-to-r from-pink-400 to-purple-600 text-white shadow-lg"
-                      : "bg-white/10 text-gray-300 hover:bg-white/20"
+                      ? "border-cyan-500 bg-cyan-50 text-cyan-700 shadow-sm"
+                      : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
                   }`}
                 >
                   <div className="text-3xl mb-2 hover:cursor-pointer">
                     {dept.icon}
                   </div>
-                  <div className="text-sm font-medium hover:cursor-pointer text-white">
+                  <div className="text-sm font-medium hover:cursor-pointer">
                     {dept.label}
                   </div>
                 </button>
@@ -687,7 +730,7 @@ const RaiseComplaintPage = ({ onBack, userData, setComplaints }) => {
           </div>
 
           <div className="mb-6">
-            <label className="block text-sm font-semibold text-white mb-2">
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
               Description
             </label>
             <textarea
@@ -696,13 +739,13 @@ const RaiseComplaintPage = ({ onBack, userData, setComplaints }) => {
               onChange={handleInputChange}
               placeholder="Provide detailed information about the issue..."
               rows="4"
-              className="w-full px-4 py-3 border text-white border-white/20 placeholder-white/60 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+              className="w-full px-4 py-3 border text-slate-900 border-slate-200 placeholder-slate-400 bg-slate-50 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent resize-none"
             />
           </div>
 
           <div className="mb-6">
-            <label className="block text-sm font-semibold text-white mb-3">
-              Location <span className="text-white">*</span>
+            <label className="block text-sm font-semibold text-slate-700 mb-3">
+              Location <span className="text-red-500">*</span>
             </label>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="md:col-span-3">
@@ -712,9 +755,9 @@ const RaiseComplaintPage = ({ onBack, userData, setComplaints }) => {
                   value={formData.location.city}
                   onChange={handleInputChange}
                   placeholder="City"
-                  className={`w-full px-4 text-white border-white/20 py-3 border ${
-                    errors.city ? "border-red-500" : "border-gray-400"
-                  } rounded-lg focus:ring-2 focus:ring-blue-500  focus:border-transparent`}
+                  className={`w-full px-4 text-slate-900 border-slate-200 py-3 border bg-slate-50 ${
+                    errors.city ? "border-red-500" : "border-slate-200"
+                  } rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent`}
                 />
                 {errors.city && (
                   <p className="text-red-500 text-sm mt-1">{errors.city}</p>
@@ -726,7 +769,7 @@ const RaiseComplaintPage = ({ onBack, userData, setComplaints }) => {
                 value={formData.location.lat}
                 onChange={handleInputChange}
                 placeholder="Latitude (optional)"
-                className="px-4 py-3 border text-white border-white/20 placeholder-white/60 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="px-4 py-3 border text-slate-900 border-slate-200 placeholder-slate-400 bg-slate-50 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
               />
               <input
                 type="text"
@@ -734,12 +777,12 @@ const RaiseComplaintPage = ({ onBack, userData, setComplaints }) => {
                 value={formData.location.lng}
                 onChange={handleInputChange}
                 placeholder="Longitude (optional)"
-                className="px-4 py-3 border border-white/20 text-white placeholder-white/60 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="px-4 py-3 border border-slate-200 text-slate-900 placeholder-slate-400 bg-slate-50 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
               />
               <button
                 type="button"
                 onClick={getCurrentLocation}
-                className="px-4 py-3 bg-white/20 text-white rounded-lg hover:bg-white/20 transition flex items-center justify-center gap-2"
+                className="px-4 py-3 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition flex items-center justify-center gap-2"
               >
                 <MapPin className="w-5 h-5 hover:cursor-pointer" />
                 Get Location
@@ -747,52 +790,27 @@ const RaiseComplaintPage = ({ onBack, userData, setComplaints }) => {
             </div>
           </div>
 
-          <div className="mb-6">
-            <label className="block text-sm font-semibold text-white mb-3">
-              Priority Level
-            </label>
-            <div className="grid grid-cols-3 gap-4">
-              {priorities.map((priority) => (
-                <button
-                  key={priority.value}
-                  type="button"
-                  onClick={() =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      priority: priority.value,
-                    }))
-                  }
-                  className={`p-4 rounded-lg text-white hover:cursor-pointer border-2 transition ${
-                    formData.priority === priority.value
-                      ? `border-${priority.color}-500 bg-white/60`
-                      : "border-white/20 hover:border-gray-500"
-                  }`}
-                >
-                  <div
-                    className={`text-sm hover:cursor-pointer text-white font-semibold ${
-                      formData.priority === priority.value
-                        ? `text-${priority.color}-700`
-                        : "text-white"
-                    }`}
-                  >
-                    {priority.label}
-                  </div>
-                </button>
-              ))}
-            </div>
+          <div className="mb-6 rounded-lg border border-cyan-200 bg-cyan-50 p-4">
+            <p className="text-sm font-semibold text-cyan-800">
+              Priority is assigned automatically
+            </p>
+            <p className="mt-1 text-sm text-cyan-700">
+              Grievio analyzes the title, description, department, and location
+              after submission to classify the issue as low, medium, or high.
+            </p>
           </div>
 
           <div className="mb-8">
-            <label className="block text-sm font-semibold text-white mb-3">
+            <label className="block text-sm font-semibold text-slate-700 mb-3">
               Upload Photo (Optional)
             </label>
             {!photoPreview ? (
-              <div className="border-2 border-dashed border-gray-400 rounded-lg p-8 text-center hover:border-blue-400 transition">
-                <Upload className="w-12 h-12 text-gray-400 mx-auto mb-3" />
-                <p className="text-sm text-white mb-2">
+              <div className="border-2 border-dashed border-slate-300 rounded-lg p-8 text-center hover:border-cyan-400 transition bg-slate-50">
+                <Upload className="w-12 h-12 text-slate-400 mx-auto mb-3" />
+                <p className="text-sm text-slate-700 mb-2">
                   Click to upload or drag and drop
                 </p>
-                <p className="text-xs text-white mb-4">PNG, JPG up to 5MB</p>
+                <p className="text-xs text-slate-500 mb-4">PNG, JPG up to 5MB</p>
                 <input
                   type="file"
                   accept="image/*"
@@ -803,7 +821,7 @@ const RaiseComplaintPage = ({ onBack, userData, setComplaints }) => {
                 />
                 <label
                   htmlFor="photo-upload"
-                  className="inline-block px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 cursor-pointer transition"
+                  className="inline-block px-6 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 cursor-pointer transition"
                 >
                   Choose File
                 </label>
@@ -833,14 +851,14 @@ const RaiseComplaintPage = ({ onBack, userData, setComplaints }) => {
             <button
               type="button"
               onClick={onBack}
-              className="flex-1 px-6 py-3 border-2 hover:cursor-pointer border-white/20 text-white font-semibold rounded-lg hover:bg-white/20 transition"
+              className="flex-1 px-6 py-3 border-2 hover:cursor-pointer border-slate-200 text-slate-700 font-semibold rounded-lg hover:bg-slate-100 transition"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex-1 px-6 py-3 bg-gradient-to-r hover:cursor-pointer from-blue-600 to-indigo-600 text-white font-semibold rounded-lg hover:from-blue-700 hover:to-indigo-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 px-6 py-3 bg-slate-950 hover:cursor-pointer text-white font-semibold rounded-lg hover:bg-slate-800 transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSubmitting ? "Submitting..." : "Submit Complaint"}
             </button>
@@ -854,6 +872,7 @@ const RaiseComplaintPage = ({ onBack, userData, setComplaints }) => {
 const ComplaintDetailView = ({ complaint, onBack }) => {
   const [newRemark, setNewRemark] = useState("");
   const [isSubmittingRemark, setIsSubmittingRemark] = useState(false);
+  const [notification, setNotification] = useState(null);
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString("en-IN", {
       year: "numeric",
@@ -937,7 +956,7 @@ const handleAddRemark = async () => {
     setIsSubmittingRemark(true);
     try {
       await axios.post(
-        `http://localhost:3000/api/complaints/remark/${complaint._id}`,
+        `${API_BASE_URL}/complaints/remark/${complaint._id}`,
         {
           by: 'Staff',
           message: newRemark,
@@ -948,33 +967,33 @@ const handleAddRemark = async () => {
           },
         }
       );
-      alert('Remark added successfully!');
+      setNotification({ type: 'success', message: 'Remark added successfully!' });
       setNewRemark('');
       window.location.reload();
     } catch (error) {
       console.error('Error adding remark:', error);
-      alert('Failed to add remark. Please try again.');
+      setNotification({ type: 'error', message: extractErrorMessage(error, 'Failed to add remark. Please try again.') });
     } finally {
       setIsSubmittingRemark(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-900 via-indigo-900 to-purple-900">
-      <header className="w-full bg-black/20 backdrop-blur-lg border-b border-white/10">
+    <div className="min-h-screen bg-[linear-gradient(135deg,#f8fbff_0%,#eef4ff_48%,#f8fafc_100%)]">
+      <header className="w-full border-b border-slate-200 bg-white/90 backdrop-blur-sm">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center gap-4">
             <button
               onClick={onBack}
-              className="p-2 text-white hover:bg-white/10 rounded-lg transition"
+              className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition"
             >
               <ArrowLeft className="w-6 h-6" />
             </button>
             <div className="flex-1">
-              <h1 className="text-2xl font-bold text-orange-400">
+              <h1 className="text-2xl font-bold text-slate-950">
                 Complaint Details
               </h1>
-              <p className="text-sm text-white mt-1">
+              <p className="text-sm text-slate-600 mt-1">
                 Ticket ID: {complaint.ticketId}
               </p>
             </div>
@@ -995,8 +1014,8 @@ const handleAddRemark = async () => {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
-            <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20">
-              <h2 className="text-2xl font-bold text-white mb-4">
+            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h2 className="text-2xl font-bold text-slate-950 mb-4">
                 {complaint.title}
               </h2>
 
@@ -1013,12 +1032,23 @@ const handleAddRemark = async () => {
                 </span>
               </div>
 
+              {complaint.priorityReason && (
+                <div className="mb-6 rounded-lg border border-cyan-300/30 bg-cyan-500/10 p-4">
+                  <h3 className="text-sm font-semibold text-cyan-100 mb-1">
+                    Priority Classification
+                  </h3>
+                  <p className="text-sm text-cyan-50/80">
+                    Source: {complaint.prioritySource || "system"} - {complaint.priorityReason}
+                  </p>
+                </div>
+              )}
+
               {complaint.description && (
                 <div className="mb-6">
-                  <h3 className="text-sm font-semibold text-white mb-2">
+                  <h3 className="text-sm font-semibold text-slate-700 mb-2">
                     Description
                   </h3>
-                  <p className="text-white leading-relaxed">
+                  <p className="text-slate-700 leading-relaxed">
                     {complaint.description}
                   </p>
                 </div>
@@ -1026,7 +1056,7 @@ const handleAddRemark = async () => {
 
               {complaint.photoUrl && (
                 <div className="mb-6">
-                  <h3 className="text-sm font-semibold text-white mb-2">
+                  <h3 className="text-sm font-semibold text-slate-700 mb-2">
                     Attached Photo
                   </h3>
                   <img
@@ -1039,7 +1069,7 @@ const handleAddRemark = async () => {
 
               {complaint.staffresolveproof?.photoUrlupdated && (
                 <div>
-                  <h3 className="text-sm font-semibold text-white mb-2">
+                  <h3 className="text-sm font-semibold text-slate-700 mb-2">
                     Resolution Proof
                   </h3>
                   <img
@@ -1050,14 +1080,14 @@ const handleAddRemark = async () => {
                 </div>
               )}
             </div>
-            <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20">
-              <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h3 className="text-lg font-bold text-slate-950 mb-4 flex items-center gap-2">
                 <MessageSquare className="w-5 h-5" />
                 Remarks & Updates
               </h3>
 
               {complaint.remarks.length === 0 ? (
-                <p className="text-white text-center py-8">No remarks yet</p>
+                <p className="text-slate-600 text-center py-8">No remarks yet</p>
               ) : (
                 <div className="space-y-4 mb-6">
                   {complaint.remarks.map((remark, index) => (
@@ -1081,13 +1111,13 @@ const handleAddRemark = async () => {
                           {formatDate(remark.date)}
                         </span>
                       </div>
-                      <p className="text-white">{remark.message}</p>
+                      <p className="text-slate-700">{remark.message}</p>
                     </div>
                   ))}
                 </div>
               )}
               <div>
-                <label className="block text-sm font-semibold text-white mb-2">
+                <label className="block text-sm font-semibold text-slate-700 mb-2">
                   Add a Remark
                 </label>
                 <textarea
@@ -1095,11 +1125,11 @@ const handleAddRemark = async () => {
                   onChange={(e) => setNewRemark(e.target.value)}
                   placeholder="Type your remark here..."
                   rows="3"
-                  className="w-full px-4 py-3 border placeholder-white/60 text-white border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                  className="w-full px-4 py-3 border placeholder-slate-400 text-slate-900 border-slate-200 bg-slate-50 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent resize-none"
                 />
                 <button
                   onClick={handleAddRemark}
-                  className="mt-3 px-6 py-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition"
+                  className="mt-3 px-6 py-2 bg-slate-950 text-white font-semibold rounded-lg hover:bg-slate-800 transition"
                 >
                   Add Remark
                 </button>
@@ -1108,16 +1138,16 @@ const handleAddRemark = async () => {
           </div>
 
           <div className="space-y-6">
-            <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20">
-              <h3 className="text-lg font-bold text-white mb-4">Timeline</h3>
+            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h3 className="text-lg font-bold text-slate-950 mb-4">Timeline</h3>
               <div className="space-y-4">
                 <div className="flex items-start gap-3">
                   <div className="w-2 h-2 bg-blue-500 rounded-full mt-2"></div>
                   <div>
-                    <p className="text-sm font-semibold text-white">
+                    <p className="text-sm font-semibold text-slate-800">
                       Complaint Raised
                     </p>
-                    <p className="text-xs text-white">
+                    <p className="text-xs text-slate-500">
                       {formatDate(complaint.createdAt)}
                     </p>
                   </div>
@@ -1126,10 +1156,10 @@ const handleAddRemark = async () => {
                   <div className="flex items-start gap-3">
                     <div className="w-2 h-2 bg-green-500 rounded-full mt-2"></div>
                     <div>
-                      <p className="text-sm font-semibold text-white">
+                      <p className="text-sm font-semibold text-slate-800">
                         Assigned to Staff
                       </p>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-slate-500">
                         ID: {complaint.assignedStaffId}
                       </p>
                     </div>
@@ -1139,10 +1169,10 @@ const handleAddRemark = async () => {
                   <div className="flex items-start gap-3">
                     <div className="w-2 h-2 bg-yellow-500 rounded-full mt-2"></div>
                     <div>
-                      <p className="text-sm font-semibold text-white">
+                      <p className="text-sm font-semibold text-slate-800">
                         Due Date
                       </p>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-slate-500">
                         {new Date(complaint.dueDate).toLocaleDateString(
                           "en-IN"
                         )}
@@ -1152,23 +1182,23 @@ const handleAddRemark = async () => {
                 )}
               </div>
             </div>
-            <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20">
-              <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h3 className="text-lg font-bold text-slate-950 mb-4 flex items-center gap-2">
                 <MapPin className="w-5 h-5" />
                 Location
               </h3>
               <div className="space-y-2">
-                <p className="text-white">
+                <p className="text-slate-700">
                   <span className="font-semibold">City:</span>{" "}
                   {complaint.location.city}
                 </p>
                 {complaint.location.lat && complaint.location.lng && (
                   <>
-                    <p className="text-white">
+                    <p className="text-slate-700">
                       <span className="font-semibold">Latitude:</span>{" "}
                       {complaint.location.lat}
                     </p>
-                    <p className="text-white">
+                    <p className="text-slate-700">
                       <span className="font-semibold">Longitude:</span>{" "}
                       {complaint.location.lng}
                     </p>
@@ -1176,7 +1206,7 @@ const handleAddRemark = async () => {
                       href={`https://www.google.com/maps?q=${complaint.location.lat},${complaint.location.lng}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-block mt-3 px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 transition"
+                      className="inline-block mt-3 px-4 py-2 bg-cyan-600 text-white text-sm font-semibold rounded-lg hover:bg-cyan-700 transition"
                     >
                       View on Map
                     </a>
@@ -1185,33 +1215,33 @@ const handleAddRemark = async () => {
               </div>
             </div>
 
-            <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20">
-              <h3 className="text-lg font-bold text-white mb-4">
+            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h3 className="text-lg font-bold text-slate-950 mb-4">
                 Additional Information
               </h3>
               <div className="space-y-3">
                 <div>
-                  <p className="text-xs text-white">Ticket ID</p>
-                  <p className="text-sm font-semibold text-white">
+                  <p className="text-xs text-slate-500">Ticket ID</p>
+                  <p className="text-sm font-semibold text-slate-800">
                     {complaint.ticketId}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-white">Department</p>
-                  <p className="text-sm font-semibold text-white">
+                  <p className="text-xs text-slate-500">Department</p>
+                  <p className="text-sm font-semibold text-slate-800">
                     {getDeptLabel(complaint.dept)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-white">Priority</p>
-                  <p className="text-sm font-semibold text-white">
+                  <p className="text-xs text-slate-500">Priority</p>
+                  <p className="text-sm font-semibold text-slate-800">
                     {complaint.priority.toUpperCase()}
                   </p>
                 </div>
                 {complaint.assignedStaffId && (
                   <div>
-                    <p className="text-xs text-white">Assigned Staff ID</p>
-                    <p className="text-sm font-semibold text-white">
+                    <p className="text-xs text-slate-500">Assigned Staff ID</p>
+                    <p className="text-sm font-semibold text-slate-800">
                       {complaint.assignedStaffId}
                     </p>
                   </div>
@@ -1235,13 +1265,12 @@ const ActivityBell = ({ userType }) => {
   const fetchActivity = async () => {
     setLoading(true);
     try {
-      const res = await axios.get(`http://localhost:3000/api/activity/${userType}`, {
+      const res = await axios.get(`${API_BASE_URL}/activity/${userType}?limit=10`, {
         headers: { Authorization: localStorage.getItem("token") },
       });
       setItems(res.data.items || []);
     } catch (e) {
       console.error("Failed to fetch activity:", e);
-      alert("Failed to fetch activity. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -1255,24 +1284,24 @@ const ActivityBell = ({ userType }) => {
     <div className="relative">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="relative p-2 text-white/70 hover:text-white hover:bg-white/10 rounded-lg transition"
+        className="relative p-2 text-slate-600 hover:text-slate-950 hover:bg-slate-100 rounded-lg transition"
       >
         <Bell className="w-6 h-6" />
         {items.length > 0 && <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>}
       </button>
       {open && (
-        <div className="absolute right-0 mt-2 w-80 bg-gradient-to-br from-blue-900 via-indigo-900 to-purple-900 z-50 shadow-lg rounded-lg">
-          <div className="p-3 border-b border-white/10 text-white font-semibold">Recent Activity</div>
+        <div className="absolute right-0 mt-2 w-80 bg-white z-50 shadow-xl rounded-lg border border-slate-200">
+          <div className="p-3 border-b border-slate-200 text-slate-950 font-semibold">Recent Activity</div>
           <div className="max-h-80 overflow-y-auto">
             {loading ? (
-              <div className="p-4 text-white/70">Loading...</div>
+              <div className="p-4 text-slate-600">Loading...</div>
             ) : items.length === 0 ? (
-              <div className="p-4 text-white/60">No recent activity</div>
+              <div className="p-4 text-slate-500">No recent activity</div>
             ) : (
               items.map((a) => (
-                <div key={a._id} className="p-3 border-b border-white/10 text-white/90 text-sm">
+                <div key={a._id} className="p-3 border-b border-slate-100 text-slate-700 text-sm">
                   <div>{a.message}</div>
-                  <div className="text-xs text-white/50">{new Date(a.createdAt).toLocaleString()}</div>
+                  <div className="text-xs text-slate-400 mt-1">{new Date(a.createdAt).toLocaleString()}</div>
                 </div>
               ))
             )}

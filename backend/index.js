@@ -1,26 +1,36 @@
+require("dotenv").config();
 const express=require("express");
 const app=express();
 const mongoose=require("mongoose");
-const { MONGODB_URL } = require("./config");
+const path = require("path");
+const { MONGODB_URL, PORT, CLIENT_ORIGIN } = require("./config");
 const Citizenrouter=require("./routes/citizen");
 const Staffrouter=require("./routes/staff");
 const Adminrouter=require("./routes/admin");
 const Complaintrouter=require("./routes/complaint");
+const Activityrouter=require("./routes/activity");
+const Reportrouter=require("./routes/report");
 const cors=require("cors");
 app.use(express.json());
-app.use(cors());
+app.use(cors({ origin: CLIENT_ORIGIN, credentials: true }));
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+
+app.get("/api/health", (req, res) => {
+  res.status(200).send({ msg: "Grievio API is running" });
+});
+
 // Connect to MongoDB
-mongoose.connect(MONGODB_URL, { useNewUrlParser: true, useUnifiedTopology: true })
+mongoose.connect(MONGODB_URL)
   .then(()=> console.log("Connected to MongoDB"))
   .catch((err)=> console.error("MongoDB connection error:", err));
-
-// Mount routers
+  
 app.use("/api/citizen",Citizenrouter);
 app.use("/api/staff",Staffrouter);
 app.use("/api/admin",Adminrouter);
 app.use("/api/complaints",Complaintrouter);
-// app.use("/api/report",reportrouter);
+app.use("/api/activity",Activityrouter);
+app.use("/api/report",Reportrouter);
 
-app.listen(3000,()=>{
-    console.log("server started at port 3000");
+app.listen(PORT,()=>{
+    console.log(`server started at port ${PORT}`);
 })

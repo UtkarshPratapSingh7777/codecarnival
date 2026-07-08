@@ -25,6 +25,12 @@ const complaintSchema = new mongoose.Schema({
     enum: ["low", "medium", "high"], 
     default: "medium" 
   },
+  priorityReason: { type: String },
+  prioritySource: {
+    type: String,
+    enum: ["ai", "rules", "system"],
+    default: "rules"
+  },
   citizenId: { type: mongoose.Schema.Types.ObjectId, ref: "Citizen", required: true },
   adminId: { type: mongoose.Schema.Types.ObjectId, ref: "Admin", required: true },
   assignedStaffId: { type: mongoose.Schema.Types.ObjectId, ref: "Staff" },

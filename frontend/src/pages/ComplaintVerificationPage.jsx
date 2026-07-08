@@ -14,6 +14,8 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import axios from "axios";
+import { API_BASE_URL, extractErrorMessage } from "../utils/api";
+import NotificationBanner from "../components/NotificationBanner";
 // import { useCallback } from "react";
 const ComplaintVerificationPage = ({ complaint, onBack, onVerifySuccess }) => {
 //   const [complaintDetails, setComplaintDetails] = useState(null);
@@ -22,12 +24,13 @@ const ComplaintVerificationPage = ({ complaint, onBack, onVerifySuccess }) => {
   const [verificationAction, setVerificationAction] = useState(""); 
   const [showModal, setShowModal] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
+  const [notification, setNotification] = useState(null);
 
 //   const fetchComplaintDetails = useCallback(async () => {
 //     setLoading(true);
 //     try {
 //       const response = await axios.get(
-//         `http://localhost:3000/api/complaints/${complaint._id}`,
+//         `${API_BASE_URL}/complaints/${complaint._id}`,
 //         {
 //           headers: {
 //             Authorization: localStorage.getItem("token"),
@@ -56,18 +59,18 @@ const ComplaintVerificationPage = ({ complaint, onBack, onVerifySuccess }) => {
     setIsVerifying(true);
     try {
       await axios.put(
-        `http://localhost:3000/api/complaints/resolvecomplaintadmin/${complaint._id}`,
+        `${API_BASE_URL}/complaints/resolvecomplaintadmin/${complaint._id}`,
         {},
         {
           headers: { Authorization: localStorage.getItem("token") },
         }
       );
-      alert("Complaint verified at admin level.");
+      setNotification({ type: "success", message: "Complaint verified at admin level." });
       onVerifySuccess && onVerifySuccess();
       onBack();
     } catch (error) {
       console.error("Error verifying at admin level:", error);
-      alert("Failed to verify complaint at admin level.");
+      setNotification({ type: "error", message: extractErrorMessage(error, "Failed to verify complaint at admin level.") });
     } finally {
       setIsVerifying(false);
     }
@@ -75,7 +78,7 @@ const ComplaintVerificationPage = ({ complaint, onBack, onVerifySuccess }) => {
 
   const handleVerify = async () => {
     if (verificationAction === "reject" && !rejectionReason.trim()) {
-      alert("Please provide a reason for rejection");
+      setNotification({ type: "error", message: "Please provide a reason for rejection" });
       return;
     }
 
@@ -83,8 +86,8 @@ const ComplaintVerificationPage = ({ complaint, onBack, onVerifySuccess }) => {
     try {
       const endpoint =
         verificationAction === "approve"
-          ? `http://localhost:3000/api/complaints/verify/${complaint._id}`
-          : `http://localhost:3000/api/complaints/reject/${complaint._id}`;
+          ? `${API_BASE_URL}/complaints/verify/${complaint._id}`
+          : `${API_BASE_URL}/complaints/reject/${complaint._id}`;
 
       await axios.put(
         endpoint,
@@ -96,15 +99,16 @@ const ComplaintVerificationPage = ({ complaint, onBack, onVerifySuccess }) => {
         }
       );
 
-      alert(
-        `Complaint ${verificationAction === "approve" ? "verified" : "rejected"} successfully!`
-      );
+      setNotification({
+        type: "success",
+        message: `Complaint ${verificationAction === "approve" ? "verified" : "rejected"} successfully!`,
+      });
       setShowModal(false);
       onVerifySuccess();
       onBack();
     } catch (error) {
       console.error("Error verifying complaint:", error);
-      alert(`Failed to ${verificationAction} complaint`);
+      setNotification({ type: "error", message: extractErrorMessage(error, `Failed to ${verificationAction} complaint`) });
     } finally {
       setIsVerifying(false);
     }
@@ -189,7 +193,7 @@ const ComplaintVerificationPage = ({ complaint, onBack, onVerifySuccess }) => {
 
 //   if (loading) {
 //     return (
-//       <div className="min-h-screen bg-gradient-to-br from-blue-900 via-indigo-900 to-purple-900 flex items-center justify-center">
+//       <div className="min-h-screen bg-[linear-gradient(135deg,#0f172a_0%,#12343b_48%,#1f2937_100%)] flex items-center justify-center">
 //         <div className="text-center">
 //           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto mb-4"></div>
 //           <p className="text-white">Loading complaint details...</p>
@@ -201,21 +205,22 @@ const ComplaintVerificationPage = ({ complaint, onBack, onVerifySuccess }) => {
   const details =  complaint;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-900 via-indigo-900 to-purple-900">
-      <header className="w-full bg-black/20 backdrop-blur-lg border-b border-white/10">
+    <div className="min-h-screen bg-[#f6f8fb] text-slate-950">
+      <NotificationBanner message={notification?.message} type={notification?.type} onClose={() => setNotification(null)} />
+      <header className="w-full border-b border-slate-200 bg-white/90 backdrop-blur-sm">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center gap-4">
             <button
               onClick={onBack}
-              className="p-2 text-white/70 hover:text-white hover:bg-white/10 rounded-lg transition cursor-pointer"
+              className="p-2 text-slate-600 hover:text-slate-950 hover:bg-slate-100 rounded-lg transition cursor-pointer"
             >
               <ArrowLeft className="w-6 h-6" />
             </button>
             <div className="flex-1">
-              <h1 className="text-2xl font-bold text-white">
+              <h1 className="text-2xl font-bold text-slate-950">
                 Complaint Details & Verification
               </h1>
-              <p className="text-sm text-white/70 mt-1">
+              <p className="text-sm text-slate-600 mt-1">
                 Ticket ID: {details.ticketId}
               </p>
             </div>
@@ -226,9 +231,9 @@ const ComplaintVerificationPage = ({ complaint, onBack, onVerifySuccess }) => {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
-            <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20">
+            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
               <div className="flex items-center gap-3 mb-4 flex-wrap">
-                <span className="text-sm font-mono font-semibold text-blue-300 bg-blue-500/20 px-3 py-1 rounded-full border border-blue-400/30">
+                <span className="text-sm font-mono font-semibold text-cyan-700 bg-cyan-50 px-3 py-1 rounded-full border border-cyan-200">
                   {details.ticketId}
                 </span>
                 <span
@@ -248,50 +253,60 @@ const ComplaintVerificationPage = ({ complaint, onBack, onVerifySuccess }) => {
                 </span>
               </div>
 
-              <h2 className="text-2xl font-bold text-white mb-4">
+              <h2 className="text-2xl font-bold text-slate-950 mb-4">
                 {details.title}
               </h2>
 
               <div className="space-y-4">
                 <div>
-                  <p className="text-xs text-white/50 mb-1">Description</p>
-                  <p className="text-white/90">{details.description}</p>
+                  <p className="text-xs text-slate-500 mb-1">Description</p>
+                  <p className="text-slate-700">{details.description}</p>
                 </div>
+                {details.priorityReason && (
+                  <div className="rounded-lg border border-cyan-300/30 bg-cyan-500/10 p-4">
+                    <p className="text-xs text-cyan-100 mb-1">
+                      Priority Classification
+                    </p>
+                    <p className="text-sm text-cyan-50/80">
+                      Source: {details.prioritySource || "system"} - {details.priorityReason}
+                    </p>
+                  </div>
+                )}
 
-                <div className="grid grid-cols-2 gap-4 pt-4 border-t border-white/10">
+                <div className="grid grid-cols-2 gap-4 pt-4 border-t border-slate-200">
                   <div>
-                    <p className="text-xs text-white/50 mb-1 flex items-center gap-1">
+                    <p className="text-xs text-slate-500 mb-1 flex items-center gap-1">
                       <Filter className="w-3 h-3" />
                       Department
                     </p>
-                    <p className="text-white font-semibold">
+                    <p className="text-slate-800 font-semibold">
                       {getDeptLabel(details.dept)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-white/50 mb-1 flex items-center gap-1">
+                    <p className="text-xs text-slate-500 mb-1 flex items-center gap-1">
                       <MapPin className="w-3 h-3" />
                       Location
                     </p>
-                    <p className="text-white font-semibold">
+                    <p className="text-slate-800 font-semibold">
                       {details.location?.city}
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-white/50 mb-1 flex items-center gap-1">
+                    <p className="text-xs text-slate-500 mb-1 flex items-center gap-1">
                       <Calendar className="w-3 h-3" />
                       Created At
                     </p>
-                    <p className="text-white font-semibold">
+                    <p className="text-slate-800 font-semibold">
                       {formatDate(details.createdAt)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-white/50 mb-1 flex items-center gap-1">
+                    <p className="text-xs text-slate-500 mb-1 flex items-center gap-1">
                       <Clock className="w-3 h-3" />
                       Last Updated
                     </p>
-                    <p className="text-white font-semibold">
+                    <p className="text-slate-800 font-semibold">
                       {formatDate(details.updatedAt)}
                     </p>
                   </div>
@@ -300,29 +315,29 @@ const ComplaintVerificationPage = ({ complaint, onBack, onVerifySuccess }) => {
             </div>
 
             {details.photoUrl && (
-              <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20">
-                <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+              <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+                <h3 className="text-lg font-bold text-slate-950 mb-4 flex items-center gap-2">
                   <Image className="w-5 h-5" />
                   Original Complaint Photo
                 </h3>
                 <img
                   src={details.photoUrl}
                   alt="Complaint"
-                  className="w-full rounded-lg border border-white/20"
+                  className="w-full rounded-lg border border-slate-200"
                 />
               </div>
             )}
 
             {details.status === "resolved-stafflevel" && details.staffresolveproof?.photoUrlupdated && (
-              <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20">
-                <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                  <CheckCircle className="w-5 h-5 text-green-400" />
+              <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+                <h3 className="text-lg font-bold text-slate-950 mb-4 flex items-center gap-2">
+                  <CheckCircle className="w-5 h-5 text-green-500" />
                   Staff Resolution Proof
                 </h3>
                 <img
                   src={details.staffresolveproof.photoUrlupdated}
                   alt="Resolution Proof"
-                  className="w-full max-h-96 object-contain rounded-lg border border-white/20 mb-4"
+                  className="w-full max-h-96 object-contain rounded-lg border border-slate-200 mb-4"
                 />
                 <button
                   onClick={handleAdminVerify}
@@ -335,8 +350,8 @@ const ComplaintVerificationPage = ({ complaint, onBack, onVerifySuccess }) => {
             )}
 
             {details.statusHistory && details.statusHistory.length > 0 && (
-              <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20">
-                <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+              <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+                <h3 className="text-lg font-bold text-slate-950 mb-4 flex items-center gap-2">
                   <Clock className="w-5 h-5" />
                   Activity Timeline
                 </h3>
@@ -344,20 +359,20 @@ const ComplaintVerificationPage = ({ complaint, onBack, onVerifySuccess }) => {
                   {details.statusHistory.map((history, index) => (
                     <div
                       key={index}
-                      className="flex gap-3 pb-3 border-b border-white/10 last:border-0"
+                      className="flex gap-3 pb-3 border-b border-slate-200 last:border-0"
                     >
                       <div className="mt-1">
                         {getStatusIcon(history.status)}
                       </div>
                       <div className="flex-1">
-                        <p className="text-white font-semibold">
+                        <p className="text-slate-800 font-semibold">
                           {getStatusLabel(history.status)}
                         </p>
-                        <p className="text-white/60 text-sm">
+                        <p className="text-slate-500 text-sm">
                           {formatDate(history.timestamp)}
                         </p>
                         {history.remarks && (
-                          <p className="text-white/70 text-sm mt-1">
+                          <p className="text-slate-600 text-sm mt-1">
                             {history.remarks}
                           </p>
                         )}
@@ -370,30 +385,30 @@ const ComplaintVerificationPage = ({ complaint, onBack, onVerifySuccess }) => {
           </div>
 
           <div className="space-y-6">
-            <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20">
-              <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h3 className="text-lg font-bold text-slate-950 mb-4 flex items-center gap-2">
                 <User className="w-5 h-5" />
                 Assigned Staff
               </h3>
               <div className="space-y-3">
                 <div>
-                  <p className="text-xs text-white/50">Staff ID</p>
-                  <p className="text-white font-semibold">
+                  <p className="text-xs text-slate-500">Staff ID</p>
+                  <p className="text-slate-800 font-semibold">
                     {details.assignedStaffId || "N/A"}
                   </p>
                 </div>
                 {details.assignedStaffName && (
                   <div>
-                    <p className="text-xs text-white/50">Name</p>
-                    <p className="text-white font-semibold">
+                    <p className="text-xs text-slate-500">Name</p>
+                    <p className="text-slate-800 font-semibold">
                       {details.assignedStaffName}
                     </p>
                   </div>
                 )}
                 {details.assignedAt && (
                   <div>
-                    <p className="text-xs text-white/50">Assigned At</p>
-                    <p className="text-white font-semibold">
+                    <p className="text-xs text-slate-500">Assigned At</p>
+                    <p className="text-slate-800 font-semibold">
                       {formatDate(details.assignedAt)}
                     </p>
                   </div>
@@ -402,12 +417,12 @@ const ComplaintVerificationPage = ({ complaint, onBack, onVerifySuccess }) => {
             </div>
 
             {details.status === "resolved-stafflevel" && details.resolutionProof && (
-              <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20">
-                <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+              <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+                <h3 className="text-lg font-bold text-slate-950 mb-4 flex items-center gap-2">
                   <CheckCircle className="w-5 h-5" />
                   Verification Required
                 </h3>
-                <p className="text-white/70 text-sm mb-6">
+                <p className="text-slate-600 text-sm mb-6">
                   Please review the resolution proof provided by the staff and
                   verify if the work has been completed satisfactorily.
                 </p>
@@ -433,30 +448,26 @@ const ComplaintVerificationPage = ({ complaint, onBack, onVerifySuccess }) => {
             )}
 
             {details.status === "resolved-adminlevel" && (
-              <div className="bg-green-500/20 border border-green-500/50 rounded-xl p-6">
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-6">
                 <div className="flex items-center gap-3 mb-2">
-                  <CheckCircle className="w-6 h-6 text-green-400" />
-                  <h3 className="text-lg font-bold text-white">
+                  <CheckCircle className="w-6 h-6 text-emerald-600" />
+                  <h3 className="text-lg font-bold text-emerald-800">
                     Verified by Admin
                   </h3>
                 </div>
-                <p className="text-white/70 text-sm">
+                <p className="text-emerald-700 text-sm">
                   This complaint has been successfully verified and marked as
                   resolved.
                 </p>
               </div>
             )}
-            <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20">
-              <h3 className="text-lg font-bold text-white mb-4">
+            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h3 className="text-lg font-bold text-slate-950 mb-4">
                 Additional Information
               </h3>
               <div className="space-y-3 text-sm">
-                {/* <div className="flex items-center gap-2 text-white/70">
-                  <MessageSquare className="w-4 h-4" />
-                  <span>Upvotes: {details.upvotes || 0}</span>
-                </div> */}
                 {details.location?.coordinates && (
-                  <div className="flex items-center gap-2 text-white/70">
+                  <div className="flex items-center gap-2 text-slate-600">
                     <MapPin className="w-4 h-4" />
                     <span>
                       Coordinates: {details.location.coordinates.lat.toFixed(4)}
@@ -471,22 +482,22 @@ const ComplaintVerificationPage = ({ complaint, onBack, onVerifySuccess }) => {
       </div>
 
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-gradient-to-br from-blue-900 via-indigo-900 to-purple-900 rounded-xl shadow-2xl max-w-md w-full p-6 border border-white/20">
+        <div className="fixed inset-0 bg-slate-950/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
             <div className="flex items-center gap-3 mb-4">
               {verificationAction === "approve" ? (
-                <CheckCircle className="w-8 h-8 text-green-400" />
+                <CheckCircle className="w-8 h-8 text-green-500" />
               ) : (
-                <AlertTriangle className="w-8 h-8 text-red-400" />
+                <AlertTriangle className="w-8 h-8 text-red-500" />
               )}
-              <h3 className="text-xl font-bold text-white">
+              <h3 className="text-xl font-bold text-slate-950">
                 {verificationAction === "approve"
                   ? "Approve Resolution"
                   : "Reject Resolution"}
               </h3>
             </div>
 
-            <p className="text-white/80 mb-6">
+            <p className="text-slate-600 mb-6">
               {verificationAction === "approve"
                 ? "Are you sure you want to approve this resolution? The complaint will be marked as resolved by admin."
                 : "Please provide a reason for rejecting this resolution. The complaint will be reassigned to the staff."}
@@ -497,7 +508,7 @@ const ComplaintVerificationPage = ({ complaint, onBack, onVerifySuccess }) => {
                 value={rejectionReason}
                 onChange={(e) => setRejectionReason(e.target.value)}
                 placeholder="Enter reason for rejection..."
-                className="w-full px-4 py-3 bg-white/10 border border-white/20 text-white placeholder-white/50 rounded-lg focus:ring-2 focus:ring-red-400 focus:border-transparent mb-4"
+                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 rounded-lg focus:ring-2 focus:ring-red-400 focus:border-transparent mb-4"
                 rows="4"
               />
             )}
@@ -509,7 +520,7 @@ const ComplaintVerificationPage = ({ complaint, onBack, onVerifySuccess }) => {
                   setRejectionReason("");
                 }}
                 disabled={isVerifying}
-                className="flex-1 px-4 py-3 border-2 border-white/30 text-white font-semibold rounded-lg hover:bg-white/10 transition disabled:opacity-50 cursor-pointer"
+                className="flex-1 px-4 py-3 border-2 border-slate-200 text-slate-700 font-semibold rounded-lg hover:bg-slate-100 transition disabled:opacity-50 cursor-pointer"
               >
                 Cancel
               </button>

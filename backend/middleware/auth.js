@@ -4,8 +4,14 @@ const {Staffmodel}=require("../models/Staff");
 const jwt=require("jsonwebtoken");
 const { JWT_SECRET }=require("../config");
 
+function getToken(req) {
+    const header = req.headers['authorization'];
+    if (!header) return null;
+    return header.startsWith("Bearer ") ? header.slice(7) : header;
+}
+
 async function citizenTokenVerify(req,res,next) {
-    const token = req.headers['authorization'];
+    const token = getToken(req);
     if (!token) {
         return res.status(401).send({ msg: "No token provided" });
     }
@@ -22,7 +28,7 @@ async function citizenTokenVerify(req,res,next) {
     }
 }
 async function adminTokenVerify(req,res,next) {
-    const token = req.headers['authorization'];
+    const token = getToken(req);
     if (!token) {
         return res.status(401).send({ msg: "No token provided" });
     }
@@ -39,7 +45,7 @@ async function adminTokenVerify(req,res,next) {
     }
 }
 async function staffTokenVerify(req,res,next) {
-    const token = req.headers['authorization'];
+    const token = getToken(req);
     if (!token) {
         return res.status(401).send({ msg: "No token provided" });
     }
@@ -57,7 +63,7 @@ async function staffTokenVerify(req,res,next) {
     }   
 }
 async function verifyviatoken(req,res,next){
-    const token = req.headers['authorization'];
+    const token = getToken(req);
     if (!token) {
         return res.status(401).send({ msg: "No token provided" });
     }
@@ -69,30 +75,24 @@ async function verifyviatoken(req,res,next){
                 return res.status(401).send({ msg: "Invalid token" });
             }
             req.admin = admin;
-            res.json({
-                "msg":"Valid token ","admin":admin
-            })
-            next();
+            req.userType = "admin";
+            return next();
         }else if(decoded.StaffId){
             const staff=await Staffmodel.findById(decoded.StaffId);
             if(!staff){
                 return res.status(401).send({ msg: "Invalid token" });
             }
             req.staff = staff;
-            res.json({
-                "msg":"Valid token ","staff":staff
-            })
-            next();
+            req.userType = "staff";
+            return next();
         }else if(decoded.CitizenId){
             const citizen=await Citizenmodel.findById(decoded.CitizenId);
             if(!citizen){
                 return res.status(401).send({ msg: "Invalid token" });
             }
             req.citizen = citizen;
-            res.json({
-                "msg":"Valid token ","citizen":citizen
-            })
-            next();
+            req.userType = "citizen";
+            return next();
         }else{
             return res.status(401).send({ msg: "Invalid token" });
         }
@@ -100,4 +100,4 @@ async function verifyviatoken(req,res,next){
         return res.status(401).send({ msg: "Invalid token" });
     }   
 }   
-module.exports={citizenTokenVerify,adminTokenVerify,staffTokenVerify,verifyviatoken};
+module.exports={citizenTokenVerify,adminTokenVerify,staffTokenVerify,verifyviatoken,getToken};

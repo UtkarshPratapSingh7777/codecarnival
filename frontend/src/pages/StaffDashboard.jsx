@@ -20,6 +20,8 @@ import {
   Image as ImageIcon,
 } from 'lucide-react';
 import axios from 'axios';
+import { API_BASE_URL, extractErrorMessage } from '../utils/api';
+import NotificationBanner from '../components/NotificationBanner';
 
 const StaffDashboard = () => {
   const location = useLocation();
@@ -32,12 +34,13 @@ const StaffDashboard = () => {
   const [selectedComplaint, setSelectedComplaint] = useState(null);
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [notification, setNotification] = useState(null);
 
   useEffect(() => {
     const fetchAssignedComplaints = async () => {
       try {
         const response = await axios.get(
-          'http://localhost:3000/api/complaints/staff',
+          `${API_BASE_URL}/complaints/staff`,
           {
             headers: {
               Authorization: localStorage.getItem('token'),
@@ -51,7 +54,7 @@ const StaffDashboard = () => {
         setComplaints(sortedComplaints);
       } catch (error) {
         console.error('Error fetching complaints:', error);
-        alert('Failed to load assigned complaints. Please try again later.');
+        setNotification({ type: 'error', message: extractErrorMessage(error, 'Failed to load assigned complaints. Please try again later.') });
       } finally {
         setLoading(false);
       }
@@ -195,35 +198,35 @@ const StaffDashboard = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-900 via-indigo-900 to-purple-900">
-      <header className="w-full bg-black/20 backdrop-blur-lg border-b border-white/10">
+    <div className="min-h-screen bg-[#f6f8fb] text-slate-950">
+      <header className="w-full border-b border-slate-200 bg-white/90 backdrop-blur-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-4">
             <div>
               <div className="flex items-center space-x-2">
-                <div className="w-10 h-10 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-lg flex items-center justify-center">
-                  <span className="text-white font-bold text-xl">CC</span>
-                </div>
-                <div className="text-orange-400 font-bold text-2xl">Caravan Chronicle</div>
+                <div className="w-10 h-10 bg-gradient-to-br from-green-300 to-green-500 rounded-lg flex items-center justify-center">
+              <span className="text-white font-bold text-xl">G</span>
+            </div>
+                <div className="text-slate-950 font-bold text-2xl">Grievio</div>
               </div>
-              <p className="text-sm text-blue-200 mt-1">
+              <p className="text-sm text-slate-600 mt-1">
                 Department: {staffData?.dept || 'N/A'} | Location: {staffData?.location?.city || 'N/A'}
               </p>
             </div>
-            <div className="flex items-center space-x-4">
-              <button className="relative p-2 text-white hover:bg-white/10 rounded-lg transition">
+            <div className="flex items-center space-x-3">
+              <button className="relative p-2 text-slate-600 hover:text-slate-950 hover:bg-slate-100 rounded-lg transition">
                 <Bell className="w-6 h-6" />
                 <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
               </button>
-              <div className="flex items-center space-x-3 bg-white/10 backdrop-blur-lg rounded-lg px-4 py-2 border border-white/20">
-                <User className="w-5 h-5 text-white" />
-                <span className="text-sm font-medium text-white">
+              <div className="flex items-center space-x-3 bg-slate-100 rounded-lg px-4 py-2 border border-slate-200">
+                <User className="w-5 h-5 text-slate-700" />
+                <span className="text-sm font-medium text-slate-800">
                   {staffData?.name || 'Staff Member'}
                 </span>
               </div>
               <button
                 onClick={handleLogout}
-                className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition cursor-pointer"
+                className="px-4 py-2 bg-slate-950 text-white rounded-lg hover:bg-slate-800 transition cursor-pointer"
               >
                 Logout
               </button>
@@ -235,14 +238,14 @@ const StaffDashboard = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20">
+          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-white/70">Assigned Tasks</p>
-                <p className="text-3xl font-bold text-white mt-2">{stats.total}</p>
+                <p className="text-sm font-medium text-slate-500">Assigned Tasks</p>
+                <p className="text-3xl font-bold text-slate-950 mt-2">{stats.total}</p>
               </div>
-              <div className="bg-blue-500/20 p-3 rounded-lg">
-                <FileText className="w-6 h-6 text-blue-300" />
+              <div className="bg-cyan-50 p-3 rounded-lg">
+                <FileText className="w-6 h-6 text-cyan-600" />
               </div>
             </div>
           </div>
@@ -259,55 +262,55 @@ const StaffDashboard = () => {
             </div>
           </div> */}
 
-          <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20">
+          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-white/70">In Progress</p>
-                <p className="text-3xl font-bold text-blue-400 mt-2">{stats.inProgress}</p>
+                <p className="text-sm font-medium text-slate-500">In Progress</p>
+                <p className="text-3xl font-bold text-blue-600 mt-2">{stats.inProgress}</p>
               </div>
-              <div className="bg-blue-500/20 p-3 rounded-lg">
-                <Clock className="w-6 h-6 text-blue-300" />
+              <div className="bg-blue-50 p-3 rounded-lg">
+                <Clock className="w-6 h-6 text-blue-600" />
               </div>
             </div>
           </div>
 
-          <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20">
+          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-white/70">Completed</p>
-                <p className="text-3xl font-bold text-green-400 mt-2">{stats.resolved}</p>
+                <p className="text-sm font-medium text-slate-500">Completed</p>
+                <p className="text-3xl font-bold text-emerald-600 mt-2">{stats.resolved}</p>
               </div>
-              <div className="bg-green-500/20 p-3 rounded-lg">
-                <CheckCircle className="w-6 h-6 text-green-300" />
+              <div className="bg-emerald-50 p-3 rounded-lg">
+                <CheckCircle className="w-6 h-6 text-emerald-600" />
               </div>
             </div>
           </div>
         </div>
 
-        <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 mb-6 border border-white/20">
+        <div className="rounded-xl border border-slate-200 bg-white p-6 mb-6 shadow-sm">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <h2 className="text-xl font-bold text-white">Assigned Complaints</h2>
+            <h2 className="text-xl font-bold text-slate-950">Assigned Complaints</h2>
             <div className="flex flex-col sm:flex-row gap-4">
-              <div className="relative flex-1 sm:min-w-[300px]">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-white/50" />
+              <div className="relative flex-1 sm:min-w-75">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
                 <input
                   type="text"
                   placeholder="Search by ticket ID, title..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 bg-white/10 border border-white/20 text-white placeholder-white/50 rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-transparent"
+                  className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
                 />
               </div>
 
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                className="px-4 py-2 bg-white/10 border border-white/20 text-white rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-transparent cursor-pointer"
+                className="px-4 py-2 bg-slate-50 border border-slate-200 text-slate-900 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent cursor-pointer"
               >
-                <option value="all" className="bg-gray-800">Status</option>
-                <option value="open" className="bg-gray-800">Open</option>
-                <option value="in-progress" className="bg-gray-800">In Progress</option>
-                <option value="resolved-stafflevel" className="bg-gray-800">Resolved</option>
+                <option value="all">Status</option>
+                <option value="open">Open</option>
+                <option value="in-progress">In Progress</option>
+                <option value="resolved-stafflevel">Resolved</option>
               </select>
             </div>
           </div>
@@ -315,15 +318,15 @@ const StaffDashboard = () => {
 
         <div className="space-y-4">
           {loading ? (
-            <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-12 text-center border border-white/20">
-              <Clock className="w-16 h-16 text-white/50 mx-auto mb-4 animate-spin" />
-              <h3 className="text-lg font-semibold text-white mb-2">Loading complaints...</h3>
+            <div className="rounded-xl border border-slate-200 bg-white p-12 text-center shadow-sm">
+              <Clock className="w-16 h-16 text-slate-400 mx-auto mb-4 animate-spin" />
+              <h3 className="text-lg font-semibold text-slate-950 mb-2">Loading complaints...</h3>
             </div>
           ) : filteredComplaints.length === 0 ? (
-            <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-12 text-center border border-white/20">
-              <AlertCircle className="w-16 h-16 text-white/50 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-white mb-2">No complaints found</h3>
-              <p className="text-white/70">
+            <div className="rounded-xl border border-slate-200 bg-white p-12 text-center shadow-sm">
+              <AlertCircle className="w-16 h-16 text-slate-400 mx-auto mb-4" />
+              <h3 className="text-lg font-semibold text-slate-950 mb-2">No complaints found</h3>
+              <p className="text-slate-600">
                 {searchTerm || filterStatus !== 'all'
                   ? 'Try adjusting your search or filters'
                   : 'You have no assigned complaints at the moment'}
@@ -337,7 +340,7 @@ const StaffDashboard = () => {
                   setSelectedComplaint(complaint);
                   setCurrentView('view-complaint');
                 }}
-                className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20 hover:bg-white/20 transition cursor-pointer"
+                className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-md transition cursor-pointer"
               >
                 <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
                   <div className="flex-1">
@@ -351,7 +354,7 @@ const StaffDashboard = () => {
                       )}
                       <div className="flex-1">
                         <div className="flex items-center gap-3 mb-2 flex-wrap">
-                          <span className="text-sm font-mono font-semibold text-blue-300 bg-blue-500/20 px-3 py-1 rounded-full">
+                          <span className="text-sm font-mono font-semibold text-cyan-700 bg-cyan-50 px-3 py-1 rounded-full border border-cyan-200">
                             {complaint.ticketId}
                           </span>
                           <span
@@ -371,14 +374,19 @@ const StaffDashboard = () => {
                           </span>
                         </div>
 
-                        <h3 className="text-lg font-bold text-white mb-2">
+                        <h3 className="text-lg font-bold text-slate-950 mb-2">
                           {complaint.title}
                         </h3>
-                        <p className="text-white/70 text-sm mb-3 line-clamp-2">
+                        <p className="text-slate-600 text-sm mb-3 line-clamp-2">
                           {complaint.description}
                         </p>
+                        {complaint.priorityReason && (
+                          <p className="text-xs text-cyan-100/80 mb-3">
+                            Priority: {complaint.prioritySource || "system"} - {complaint.priorityReason}
+                          </p>
+                        )}
 
-                        <div className="flex flex-wrap items-center gap-4 text-sm text-white/60">
+                        <div className="flex flex-wrap items-center gap-4 text-sm text-slate-500">
                           <span className="inline-flex items-center gap-1">
                             <Filter className="w-4 h-4" />
                             {getDeptLabel(complaint.dept)}
@@ -414,6 +422,7 @@ const StaffDashboard = () => {
 const ComplaintDetailView = ({ complaint, onBack, onResolve, staffData }) => {
   const [newRemark, setNewRemark] = useState('');
   const [isSubmittingRemark, setIsSubmittingRemark] = useState(false);
+  const [notification, setNotification] = useState(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
   const formatDate = (dateString) => {
@@ -499,7 +508,7 @@ const ComplaintDetailView = ({ complaint, onBack, onResolve, staffData }) => {
     setIsSubmittingRemark(true);
     try {
       await axios.post(
-        `http://localhost:3000/api/complaints/${complaint._id}/remark`,
+        `${API_BASE_URL}/complaints/${complaint._id}/remark`,
         {
           by: 'staff',
           message: newRemark,
@@ -510,12 +519,12 @@ const ComplaintDetailView = ({ complaint, onBack, onResolve, staffData }) => {
           },
         }
       );
-      alert('Remark added successfully!');
+      setNotification({ type: 'success', message: 'Remark added successfully!' });
       setNewRemark('');
       window.location.reload();
     } catch (error) {
       console.error('Error adding remark:', error);
-      alert('Failed to add remark. Please try again.');
+      setNotification({ type: 'error', message: extractErrorMessage(error, 'Failed to add remark. Please try again.') });
     } finally {
       setIsSubmittingRemark(false);
     }
@@ -525,7 +534,7 @@ const ComplaintDetailView = ({ complaint, onBack, onResolve, staffData }) => {
     setIsUpdatingStatus(true);
     try {
       await axios.patch(
-        `http://localhost:3000/api/complaints/resolvecomplaintstaff/${complaint._id}`,
+        `${API_BASE_URL}/complaints/status/${complaint._id}`,
         { status: newStatus },
         {
           headers: {
@@ -533,18 +542,18 @@ const ComplaintDetailView = ({ complaint, onBack, onResolve, staffData }) => {
           },
         }
       );
-      alert('Status updated successfully!');
+      setNotification({ type: 'success', message: 'Status updated successfully!' });
       window.location.reload();
     } catch (error) {
       console.error('Error updating status:', error);
-      alert('Failed to update status. Please try again.');
+      setNotification({ type: 'error', message: extractErrorMessage(error, 'Failed to update status. Please try again.') });
     } finally {
       setIsUpdatingStatus(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-900 via-indigo-900 to-purple-900">
+    <div className="min-h-screen bg-[linear-gradient(135deg,#0f172a_0%,#12343b_48%,#1f2937_100%)]">
       <header className="w-full bg-black/20 backdrop-blur-lg border-b border-white/10">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center gap-4">
@@ -588,6 +597,17 @@ const ComplaintDetailView = ({ complaint, onBack, onResolve, staffData }) => {
                   {getDeptLabel(complaint.dept)}
                 </span>
               </div>
+
+              {complaint.priorityReason && (
+                <div className="mb-6 rounded-lg border border-cyan-300/30 bg-cyan-500/10 p-4">
+                  <h3 className="text-sm font-semibold text-cyan-100 mb-1">
+                    Priority Classification
+                  </h3>
+                  <p className="text-sm text-cyan-50/80">
+                    Source: {complaint.prioritySource || "system"} - {complaint.priorityReason}
+                  </p>
+                </div>
+              )}
 
               {complaint.description && (
                 <div className="mb-6">
@@ -792,6 +812,7 @@ const ResolveComplaintPage = ({ complaint, onBack, onSuccess, staffData }) => {
   const [resolutionNotes, setResolutionNotes] = useState('');
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [notification, setNotification] = useState(null);
 
   const handlePhotoChange = (e) => {
     const file = e.target.files[0];
@@ -836,7 +857,7 @@ const ResolveComplaintPage = ({ complaint, onBack, onSuccess, staffData }) => {
       formData.append('photoUrlupdated', photoPreview || '');
 
       const response = await axios.put(
-        `http://localhost:3000/api/complaints/resolvecomplaintstaff/${complaint._id}`,
+        `${API_BASE_URL}/complaints/resolvecomplaintstaff/${complaint._id}`,
         formData,
         {
           headers: {
@@ -846,18 +867,18 @@ const ResolveComplaintPage = ({ complaint, onBack, onSuccess, staffData }) => {
         }
       );
 
-      alert('Complaint marked as resolved successfully!');
+      setNotification({ type: 'success', message: response.data.msg || 'Complaint marked as resolved successfully!' });
       onSuccess(response.data.complaint);
     } catch (error) {
       console.error('Error resolving complaint:', error);
-      alert('Failed to resolve complaint. Please try again.');
+      setNotification({ type: 'error', message: extractErrorMessage(error, 'Failed to resolve complaint. Please try again.') });
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-900 via-indigo-900 to-purple-900">
+    <div className="min-h-screen bg-[linear-gradient(135deg,#0f172a_0%,#12343b_48%,#1f2937_100%)]">
       <header className="w-full bg-black/20 backdrop-blur-lg border-b border-white/10">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center gap-4">

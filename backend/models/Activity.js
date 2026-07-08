@@ -4,7 +4,7 @@ const ActivitySchema = new mongoose.Schema(
   {
     userType: { type: String, enum: ["citizen", "staff", "admin"], required: true },
     userId: { type: mongoose.Schema.Types.ObjectId, required: true },
-    complaintId: { type: mongoose.Schema.Types.ObjectId, ref: "Complaint" },
+    complaintId: { type: mongoose.Schema.Types.ObjectId, ref: "Complaints" },
     message: { type: String, required: true },
   },
   { timestamps: { createdAt: true, updatedAt: false } }
@@ -13,5 +13,4 @@ const ActivitySchema = new mongoose.Schema(
 const Activitymodel = mongoose.model("Activity", ActivitySchema);
 
 module.exports = { Activitymodel };
-
 
