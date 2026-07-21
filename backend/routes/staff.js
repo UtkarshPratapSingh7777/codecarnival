@@ -2,7 +2,7 @@ const express=require("express");
 const Staffrouter=express.Router();
 const jwt=require("jsonwebtoken");
 const bcrypt=require("bcrypt");
-const { JWT_SECRET } = require("../config");
+const { JWT_SECRET, JWT_REFRESH_SECRET } = require("../config");
 const { Staffmodel }  = require("../models/Staff");
 const {Adminmodel}=require("../models/Admin");
 const {staffregisterSchema}=require("../utils/registervalidation");
@@ -41,9 +41,11 @@ Staffrouter.post("/register",async(req,res)=>{
 
         const passwordHash=await bcrypt.hash(password,10);
         const Staff=new Staffmodel({name,email,passwordHash,dept,location,adminId:admin._id,taskCount:0});
+        const token=jwt.sign({StaffId:Staff._id},JWT_SECRET,{expiresIn:"15m"});
+        const refreshToken=jwt.sign({StaffId:Staff._id},JWT_REFRESH_SECRET,{expiresIn:"7d"});
+        Staff.refreshToken = refreshToken;
         await Staff.save();
-        const token=jwt.sign({StaffId:Staff._id},JWT_SECRET,{expiresIn:"1h"});
-        res.status(201).send({msg:"Staff registered successfully",Staff:serializeStaff(Staff),token:token});
+        res.status(201).send({msg:"Staff registered successfully",Staff:serializeStaff(Staff),token,refreshToken});
     }catch(err){
         res.status(400).send({msg:"Registration failed",error:err.message});
     }
@@ -63,10 +65,52 @@ Staffrouter.post("/login",async(req,res)=>{
         if(!isPasswordValid){
             return res.status(400).send({msg:"Invalid credentials"});
         }
-        const token=jwt.sign({StaffId:Staff._id},JWT_SECRET,{expiresIn:"1h"});
-        res.status(200).send({msg:"Login successful",Staff:serializeStaff(Staff),token:token});
+        const token=jwt.sign({StaffId:Staff._id},JWT_SECRET,{expiresIn:"15m"});
+        const refreshToken=jwt.sign({StaffId:Staff._id},JWT_REFRESH_SECRET,{expiresIn:"7d"});
+        Staff.refreshToken = refreshToken;
+        await Staff.save();
+        res.status(200).send({msg:"Login successful",Staff:serializeStaff(Staff),token,refreshToken});
     }catch(err){
         res.status(500).send({msg:"Login failed",error:err.message});
     }
 });
+
+Staffrouter.post("/refresh", async (req, res) => {
+    const { refreshToken } = req.body;
+    if (!refreshToken) {
+        return res.status(401).send({ msg: "No refresh token provided" });
+    }
+    try {
+        const decoded = jwt.verify(refreshToken, JWT_REFRESH_SECRET);
+        const staff = await Staffmodel.findById(decoded.StaffId);
+        if (!staff || staff.refreshToken !== refreshToken) {
+            return res.status(401).send({ msg: "Invalid refresh token" });
+        }
+        const newToken = jwt.sign({ StaffId: staff._id }, JWT_SECRET, { expiresIn: "15m" });
+        const newRefreshToken = jwt.sign({ StaffId: staff._id }, JWT_REFRESH_SECRET, { expiresIn: "7d" });
+        staff.refreshToken = newRefreshToken;
+        await staff.save();
+        res.status(200).send({ token: newToken, refreshToken: newRefreshToken });
+    } catch (err) {
+        res.status(401).send({ msg: "Invalid refresh token" });
+    }
+});
+
+Staffrouter.post("/logout", async (req, res) => {
+    const { refreshToken } = req.body;
+    if (!refreshToken) {
+        return res.status(400).send({ msg: "No refresh token provided" });
+    }
+    try {
+        const staff = await Staffmodel.findOne({ refreshToken });
+        if (staff) {
+            staff.refreshToken = null;
+            await staff.save();
+        }
+        res.status(200).send({ msg: "Logged out successfully" });
+    } catch (err) {
+        res.status(500).send({ msg: "Logout failed", error: err.message });
+    }
+});
+
 module.exports=Staffrouter;

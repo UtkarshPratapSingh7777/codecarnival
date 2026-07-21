@@ -18,8 +18,7 @@ import {
   Calendar,
   User,
 } from "lucide-react";
-import axios from "axios";
-import { API_BASE_URL, extractErrorMessage } from "../utils/api";
+import { apiClient, extractErrorMessage } from "../utils/api";
 import NotificationBanner from "../components/NotificationBanner";
 
 const CitizenDashboard = () => {
@@ -37,14 +36,7 @@ const CitizenDashboard = () => {
   useEffect(() => {
     const fetchComplaints = async () => {
       try {
-        const response = await axios.get(
-          `${API_BASE_URL}/complaints/citizen`,
-          {
-            headers: {
-              Authorization: localStorage.getItem("token"),
-            },
-          }
-        );
+        const response = await apiClient.get('/complaints/citizen');
 
         setComplaints(response.data.complaints);
       } catch (error) {
@@ -124,8 +116,18 @@ const CitizenDashboard = () => {
         return "bg-gray-50 text-white border-gray-200";
     }
   };
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      const refreshToken = localStorage.getItem('refreshToken');
+      if (refreshToken) {
+        await apiClient.post('/citizen/logout', { refreshToken });
+      }
+    } catch(err) {
+      console.error('Logout error:', err);
+    }
     localStorage.removeItem("token");
+    localStorage.removeItem("refreshToken");
+    localStorage.removeItem("userType");
     navigate("/");
   };
   const filteredComplaints = complaints.filter((complaint) => {
@@ -173,14 +175,9 @@ const CitizenDashboard = () => {
   const handleEscalate = async (complaint, event) => {
     event.stopPropagation();
     try {
-      const response = await axios.put(
-        `${API_BASE_URL}/complaints/escalate/${complaint._id}`,
-        { reason: "Citizen requested urgent review from dashboard" },
-        {
-          headers: {
-            Authorization: localStorage.getItem("token"),
-          },
-        }
+      const response = await apiClient.put(
+        `/complaints/escalate/${complaint._id}`,
+        { reason: "Citizen requested urgent review from dashboard" }
       );
       setComplaints((prev) =>
         prev.map((item) =>
@@ -630,12 +627,11 @@ const RaiseComplaintPage = ({ onBack, userData, setComplaints }) => {
         payload.append("photo", formData.photoUrl);
       }
 
-      const response = await axios.post(
-        `${API_BASE_URL}/complaints/create`,
+      const response = await apiClient.post(
+        `/complaints/create`,
         payload,
         {
           headers: {
-            Authorization: localStorage.getItem("token"),
             "Content-Type": "multipart/form-data",
           },
         }
@@ -955,16 +951,11 @@ const handleAddRemark = async () => {
 
     setIsSubmittingRemark(true);
     try {
-      await axios.post(
-        `${API_BASE_URL}/complaints/remark/${complaint._id}`,
+      await apiClient.post(
+        `/complaints/remark/${complaint._id}`,
         {
-          by: 'Staff',
+          by: 'citizen',
           message: newRemark,
-        },
-        {
-          headers: {
-            Authorization: localStorage.getItem('token'),
-          },
         }
       );
       setNotification({ type: 'success', message: 'Remark added successfully!' });
@@ -1265,9 +1256,7 @@ const ActivityBell = ({ userType }) => {
   const fetchActivity = async () => {
     setLoading(true);
     try {
-      const res = await axios.get(`${API_BASE_URL}/activity/${userType}?limit=10`, {
-        headers: { Authorization: localStorage.getItem("token") },
-      });
+      const res = await apiClient.get(`/activity/${userType}?limit=10`);
       setItems(res.data.items || []);
     } catch (e) {
       console.error("Failed to fetch activity:", e);

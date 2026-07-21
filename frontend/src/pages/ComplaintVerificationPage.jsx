@@ -13,8 +13,7 @@ import {
   XCircle,
   AlertTriangle,
 } from "lucide-react";
-import axios from "axios";
-import { API_BASE_URL, extractErrorMessage } from "../utils/api";
+import { apiClient, extractErrorMessage } from "../utils/api";
 import NotificationBanner from "../components/NotificationBanner";
 // import { useCallback } from "react";
 const ComplaintVerificationPage = ({ complaint, onBack, onVerifySuccess }) => {
@@ -58,12 +57,9 @@ const ComplaintVerificationPage = ({ complaint, onBack, onVerifySuccess }) => {
   const handleAdminVerify = async () => {
     setIsVerifying(true);
     try {
-      await axios.put(
-        `${API_BASE_URL}/complaints/resolvecomplaintadmin/${complaint._id}`,
-        {},
-        {
-          headers: { Authorization: localStorage.getItem("token") },
-        }
+      await apiClient.put(
+        `/complaints/resolvecomplaintadmin/${complaint._id}`,
+        {}
       );
       setNotification({ type: "success", message: "Complaint verified at admin level." });
       onVerifySuccess && onVerifySuccess();
@@ -86,17 +82,12 @@ const ComplaintVerificationPage = ({ complaint, onBack, onVerifySuccess }) => {
     try {
       const endpoint =
         verificationAction === "approve"
-          ? `${API_BASE_URL}/complaints/verify/${complaint._id}`
-          : `${API_BASE_URL}/complaints/reject/${complaint._id}`;
+          ? `/complaints/verify/${complaint._id}`
+          : `/complaints/reject/${complaint._id}`;
 
-      await axios.put(
+      await apiClient.put(
         endpoint,
-        verificationAction === "reject" ? { reason: rejectionReason } : {},
-        {
-          headers: {
-            Authorization: localStorage.getItem("token"),
-          },
-        }
+        verificationAction === "reject" ? { reason: rejectionReason } : {}
       );
 
       setNotification({

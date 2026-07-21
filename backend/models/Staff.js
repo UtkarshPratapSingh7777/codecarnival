@@ -14,6 +14,7 @@ const staffSchema = new mongoose.Schema({
   },
   phone: { type: String },
   adminId: { type: mongoose.Schema.Types.ObjectId, ref: "Admin", required: true },
-  taskCount: { type: Number, default: 0 }
+  taskCount: { type: Number, default: 0 },
+  refreshToken: { type: String }
 }, { timestamps: true });
 module.exports = {Staffmodel : mongoose.model("Staff", staffSchema,"Staff")};

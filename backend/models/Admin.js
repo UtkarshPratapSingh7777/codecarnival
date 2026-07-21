@@ -12,7 +12,8 @@ const adminSchema = new mongoose.Schema({
   location: {
     city: { type: String, required: true }
   },
-  phone: { type: String }
+  phone: { type: String },
+  refreshToken: { type: String }
 }, { timestamps: true, collection: "Admin" });
 adminSchema.index({ dept: 1, location: 1 }, { unique: true });
 module.exports = {Adminmodel : mongoose.model("Admin", adminSchema, "Admin")};

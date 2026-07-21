@@ -19,9 +19,8 @@ import {
   Activity,
   BarChart3,
 } from "lucide-react";
-import axios from "axios";
+import { apiClient, extractErrorMessage } from "../utils/api";
 import ComplaintVerificationPage from "./ComplaintVerificationPage";
-import { API_BASE_URL, extractErrorMessage } from "../utils/api";
 import NotificationBanner from "../components/NotificationBanner";
 const AdminDashboard = () => {
   const location = useLocation();
@@ -49,14 +48,7 @@ const AdminDashboard = () => {
   const fetchComplaints = async () => {
     setLoading(true);
     try {
-      const response = await axios.get(
-        `${API_BASE_URL}/complaints/admin`,
-        {
-          headers: {
-            Authorization: localStorage.getItem("token"),
-          },
-        }
-      );
+      const response = await apiClient.get("/complaints/admin");
       setComplaints(response.data.complaints || []);
     } catch (error) {
       console.error("Error fetching complaints:", error);
@@ -68,14 +60,7 @@ const AdminDashboard = () => {
 
   const fetchStaff = async () => {
     try {
-      const response = await axios.get(
-        `${API_BASE_URL}/admin/staff/all`,
-        {
-          headers: {
-            Authorization: localStorage.getItem("token"),
-          },
-        }
-      );
+      const response = await apiClient.get("/admin/staff/all");
       setStaff(response.data.staff || []);
     } catch (error) {
       console.error("Error fetching staff:", error);
@@ -84,19 +69,25 @@ const AdminDashboard = () => {
 
   const fetchReport = async () => {
     try {
-      const response = await axios.get(`${API_BASE_URL}/report/admin/summary`, {
-        headers: {
-          Authorization: localStorage.getItem("token"),
-        },
-      });
+      const response = await apiClient.get("/report/admin/summary");
       setReport(response.data);
     } catch (error) {
       console.error("Error fetching admin report:", error);
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      const refreshToken = localStorage.getItem('refreshToken');
+      if (refreshToken) {
+        await apiClient.post('/admin/logout', { refreshToken });
+      }
+    } catch(err) {
+      console.error('Logout error:', err);
+    }
     localStorage.removeItem("token");
+    localStorage.removeItem("refreshToken");
+    localStorage.removeItem("userType");
     navigate("/");
   };
 
@@ -864,15 +855,9 @@ const AssignComplaintView = ({ complaint, staff, onBack, onAssignSuccess }) => {
 
     setIsSubmitting(true);
     try {
-      await axios.put(
-        `${API_BASE_URL}/complaints/assign/${complaint._id}`,
-        { staffId: selectedStaffId },
-        {
-          headers: {
-            Authorization: localStorage.getItem("token"),
-          },
-        }
-      );
+      await apiClient.put(`/complaints/assign/${complaint._id}`, {
+        staffId: selectedStaffId,
+      });
       setNotification({ type: "success", message: "Complaint assigned successfully!" });
       onAssignSuccess();
       onBack();
@@ -887,15 +872,7 @@ const AssignComplaintView = ({ complaint, staff, onBack, onAssignSuccess }) => {
   const handleAutoAssign = async () => {
     setIsSubmitting(true);
     try {
-      await axios.put(
-        `${API_BASE_URL}/complaints/assign/${complaint._id}`,
-        {},
-        {
-          headers: {
-            Authorization: localStorage.getItem("token"),
-          },
-        }
-      );
+      await apiClient.put(`/complaints/assign/${complaint._id}`, {});
       setNotification({ type: "success", message: "Complaint auto-assigned successfully!" });
       onAssignSuccess();
       onBack();
@@ -1115,9 +1092,7 @@ const ActivityBell = ({ userType }) => {
   const fetchActivity = async () => {
     setLoading(true);
     try {
-      const res = await axios.get(`${API_BASE_URL}/activity/${userType}?limit=10`, {
-        headers: { Authorization: localStorage.getItem("token") },
-      });
+      const res = await apiClient.get(`/activity/${userType}?limit=10`);
       setItems(res.data.items || []);
     } catch (e) {
       console.error("Error fetching activity:", e);

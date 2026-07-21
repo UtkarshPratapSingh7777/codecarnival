@@ -19,8 +19,7 @@ import {
   FileText,
   Image as ImageIcon,
 } from 'lucide-react';
-import axios from 'axios';
-import { API_BASE_URL, extractErrorMessage } from '../utils/api';
+import { apiClient, extractErrorMessage } from '../utils/api';
 import NotificationBanner from '../components/NotificationBanner';
 
 const StaffDashboard = () => {
@@ -39,14 +38,7 @@ const StaffDashboard = () => {
   useEffect(() => {
     const fetchAssignedComplaints = async () => {
       try {
-        const response = await axios.get(
-          `${API_BASE_URL}/complaints/staff`,
-          {
-            headers: {
-              Authorization: localStorage.getItem('token'),
-            },
-          }
-        );
+        const response = await apiClient.get('/complaints/staff');
         // Sort complaints from oldest to newest
         const sortedComplaints = response.data.complaints.sort(
           (a, b) => new Date(a.createdAt) - new Date(b.createdAt)
@@ -65,8 +57,18 @@ const StaffDashboard = () => {
     }
   }, [staffData]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      const refreshToken = localStorage.getItem('refreshToken');
+      if (refreshToken) {
+        await apiClient.post('/staff/logout', { refreshToken });
+      }
+    } catch(err) {
+      console.error('Logout error:', err);
+    }
     localStorage.removeItem('token');
+    localStorage.removeItem('refreshToken');
+    localStorage.removeItem('userType');
     navigate('/');
   };
 
@@ -507,16 +509,11 @@ const ComplaintDetailView = ({ complaint, onBack, onResolve, staffData }) => {
 
     setIsSubmittingRemark(true);
     try {
-      await axios.post(
-        `${API_BASE_URL}/complaints/${complaint._id}/remark`,
+      await apiClient.post(
+        `/complaints/${complaint._id}/remark`,
         {
           by: 'staff',
           message: newRemark,
-        },
-        {
-          headers: {
-            Authorization: localStorage.getItem('token'),
-          },
         }
       );
       setNotification({ type: 'success', message: 'Remark added successfully!' });
@@ -533,14 +530,9 @@ const ComplaintDetailView = ({ complaint, onBack, onResolve, staffData }) => {
   const handleStatusChange = async (newStatus) => {
     setIsUpdatingStatus(true);
     try {
-      await axios.patch(
-        `${API_BASE_URL}/complaints/status/${complaint._id}`,
-        { status: newStatus },
-        {
-          headers: {
-            Authorization: localStorage.getItem('token'),
-          },
-        }
+      await apiClient.patch(
+        `/complaints/status/${complaint._id}`,
+        { status: newStatus }
       );
       setNotification({ type: 'success', message: 'Status updated successfully!' });
       window.location.reload();
@@ -856,12 +848,11 @@ const ResolveComplaintPage = ({ complaint, onBack, onSuccess, staffData }) => {
       // Allow backend to fallback to body string if needed
       formData.append('photoUrlupdated', photoPreview || '');
 
-      const response = await axios.put(
-        `${API_BASE_URL}/complaints/resolvecomplaintstaff/${complaint._id}`,
+      const response = await apiClient.put(
+        `/complaints/resolvecomplaintstaff/${complaint._id}`,
         formData,
         {
           headers: {
-            Authorization: localStorage.getItem('token'),
             'Content-Type': 'multipart/form-data',
           },
         }

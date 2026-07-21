@@ -1,4 +1,5 @@
 const JWT_SECRET = process.env.JWT_SECRET || "dev-secret";
+const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || "dev-refresh-secret";
 const MONGODB_URL = process.env.MONGODB_URL
 const PORT = process.env.PORT || 3000;
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || "http://localhost:5173";
@@ -11,6 +12,7 @@ const OPENAI_PRIORITY_MODEL = process.env.OPENAI_PRIORITY_MODEL || "gpt-4.1-mini
 
 module.exports = {
   JWT_SECRET,
+  JWT_REFRESH_SECRET,
   MONGODB_URL,
   PORT,
   CLIENT_ORIGIN,

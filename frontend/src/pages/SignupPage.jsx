@@ -53,6 +53,8 @@ const SignupPage = () => {
       const data = await response.json();
       if (response.ok) {
         localStorage.setItem('token', data.token);
+        localStorage.setItem('refreshToken', data.refreshToken);
+        localStorage.setItem('userType', userType);
         setNotification({ type: 'success', message: data.msg || 'Registration successful!' });
         
         if(userType === 'citizen') navigate('/dashboard/citizen', { state: { userData: data.Citizen } });
