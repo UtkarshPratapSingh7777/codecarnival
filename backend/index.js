@@ -31,6 +31,10 @@ app.use("/api/complaints",Complaintrouter);
 app.use("/api/activity",Activityrouter);
 app.use("/api/report",Reportrouter);
 
-app.listen(PORT,()=>{
-    console.log(`server started at port ${PORT}`);
-})
+if (process.env.NODE_ENV !== "production") {
+  app.listen(PORT,()=>{
+      console.log(`server started at port ${PORT}`);
+  });
+}
+
+module.exports = app;
