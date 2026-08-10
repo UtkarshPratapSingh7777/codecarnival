@@ -1,0 +1,189 @@
+# Grievio Project Authentication & Authorization Implementation Details
+
+This document maps the concepts described in `auth.txt` to the actual files and code implementations within the Grievio project.
+
+---
+
+## 1. Database Schema Updates
+**Files Involved:** 
+- `backend/models/Admin.js`
+- `backend/models/Citizens.js`
+- `backend/models/Staff.js`
+
+**Implementation:**
+To support stateful refresh tokens, a new field was added to the Mongoose schemas of all three user types.
+```javascript
+refreshToken: {
+  type: String,
+  default: null
+}
+```
+This stores the active refresh token directly on the user's database record.
+
+---
+
+## 2. Backend Environment Configuration
+**File Involved:** `backend/config.js` or `.env`
+
+**Implementation:**
+Two separate secrets are used for token generation to enhance security.
+- `JWT_SECRET`: Used for signing the short-lived access tokens.
+- `JWT_REFRESH_SECRET`: Used for signing the long-lived refresh tokens.
+
+---
+
+## 3. Login & Signup (Token Generation)
+**Files Involved:**
+- `backend/routes/admin.js`
+- `backend/routes/citizen.js`
+- `backend/routes/staff.js`
+
+**Implementation:**
+Inside the `/login` and `/register` route handlers for each user type, we use the `jsonwebtoken` (`jwt`) library to create two tokens upon successful credential verification:
+
+```javascript
+// 1. Generate short-lived Access Token (15 minutes)
+const token = jwt.sign(
+  { id: user._id, type: 'citizen' }, 
+  JWT_SECRET, 
+  { expiresIn: '15m' }
+);
+
+// 2. Generate long-lived Refresh Token (7 days)
+const refreshToken = jwt.sign(
+  { id: user._id, type: 'citizen' }, 
+  JWT_REFRESH_SECRET, 
+  { expiresIn: '7d' }
+);
+
+// 3. Save Refresh Token to the database (Stateful tracking)
+user.refreshToken = refreshToken;
+await user.save();
+
+// 4. Return tokens to frontend
+res.json({ token, refreshToken, userType: 'citizen' });
+```
+
+---
+
+## 4. Frontend State & Interceptors
+**Files Involved:**
+- `frontend/src/utils/api.js`
+- `frontend/src/pages/LoginPage.jsx`
+- `frontend/src/pages/SignupPage.jsx`
+
+**Implementation:**
+When the frontend receives the tokens after login/signup, they are saved to `localStorage` in `LoginPage.jsx` and `SignupPage.jsx`.
+
+In `frontend/src/utils/api.js`, an Axios instance (`apiClient`) is configured with two critical interceptors:
+
+**Request Interceptor (Authorization):**
+Automatically pulls the access token from `localStorage` and attaches it to outgoing requests.
+```javascript
+apiClient.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) config.headers.Authorization = token;
+  return config;
+});
+```
+
+**Response Interceptor (Silent Refresh):**
+Catches `401 Unauthorized` errors, pauses the request, and attempts to refresh the tokens.
+```javascript
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+    // Check if error is 401 and we haven't already retried
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      originalRequest._retry = true;
+      try {
+        const refreshToken = localStorage.getItem('refreshToken');
+        const userType = localStorage.getItem('userType');
+        
+        // Make request to the appropriate backend refresh endpoint
+        const refreshEndpoint = `/${userType}/refresh`;
+        const res = await axios.post(`${API_BASE_URL}${refreshEndpoint}`, { refreshToken });
+        
+        if (res.status === 200) {
+          // Store new tokens
+          localStorage.setItem('token', res.data.token);
+          localStorage.setItem('refreshToken', res.data.refreshToken);
+          
+          // Replay the original failed request with the new token
+          originalRequest.headers['Authorization'] = res.data.token;
+          return apiClient(originalRequest);
+        }
+      } catch (refreshError) {
+        // If refresh fails (e.g. expired refresh token), clear storage and redirect to login
+        localStorage.clear();
+        window.location.href = '/';
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+```
+
+---
+
+## 5. Backend Refresh Logic (Token Rotation)
+**Files Involved:**
+- `backend/routes/admin.js`
+- `backend/routes/citizen.js`
+- `backend/routes/staff.js`
+
+**Implementation:**
+The backend `/refresh` routes handle the request sent by the Axios interceptor.
+1. It extracts the `refreshToken` from the request body.
+2. It verifies the signature using `jwt.verify(refreshToken, JWT_REFRESH_SECRET)`.
+3. It queries the database to ensure the token exactly matches what is stored for the user (`User.findOne({ _id: decoded.id, refreshToken })`).
+4. If valid, it generates a new Access Token and a new Refresh Token (Refresh Token Rotation).
+5. It saves the *new* Refresh Token to the database, invalidating the old one, and sends both back to the frontend.
+
+---
+
+## 6. Backend Authorization Middleware
+**File Involved:** `backend/middleware/auth.js` (or similar middleware injected into protected routes)
+
+**Implementation:**
+This middleware protects endpoints that require authentication (e.g. creating complaints, viewing reports).
+```javascript
+const auth = (req, res, next) => {
+  const token = req.header('Authorization');
+  if (!token) return res.status(401).json({ msg: 'No token, authorization denied' });
+
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    req.user = decoded; // The payload (id and type) is now accessible to the controller
+    next(); // Proceed to the route handler
+  } catch (err) {
+    // If the token is expired or invalid, this will trigger a 401, causing the frontend interceptor to kick in
+    res.status(401).json({ msg: 'Token is not valid' });
+  }
+};
+```
+
+---
+
+## 7. Session Revocation (Logout)
+**Files Involved:**
+- **Frontend:** All Dashboards (`CitizenDashboard.jsx`, `StaffDashboard.jsx`, `AdminDashboard.jsx`)
+- **Backend:** `backend/routes/*.js` (`/logout` endpoints)
+
+**Implementation:**
+When the user hits "Logout", the frontend sends the active `refreshToken` to the backend `/logout` endpoint.
+```javascript
+// Frontend (e.g. CitizenDashboard.jsx)
+await apiClient.post('/citizen/logout', { refreshToken });
+localStorage.clear();
+navigate('/');
+```
+The backend processes this by clearing the database field:
+```javascript
+// Backend (e.g. routes/citizen.js)
+const user = await Citizens.findById(decoded.id);
+user.refreshToken = null; // Sever the session
+await user.save();
+res.json({ msg: "Logged out successfully" });
+```

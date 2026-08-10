@@ -545,19 +545,19 @@ const ComplaintDetailView = ({ complaint, onBack, onResolve, staffData }) => {
   };
 
   return (
-    <div className="min-h-screen bg-[linear-gradient(135deg,#0f172a_0%,#12343b_48%,#1f2937_100%)]">
-      <header className="w-full bg-black/20 backdrop-blur-lg border-b border-white/10">
+    <div className="min-h-screen bg-[#f6f8fb] text-slate-950">
+      <header className="w-full border-b border-slate-200 bg-white/90 backdrop-blur-sm">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center gap-4">
             <button
               onClick={onBack}
-              className="p-2 text-white hover:bg-white/10 rounded-lg transition"
+              className="p-2 text-slate-600 hover:text-slate-950 hover:bg-slate-100 rounded-lg transition"
             >
               <ArrowLeft className="w-6 h-6" />
             </button>
             <div className="flex-1">
-              <h1 className="text-2xl font-bold text-white">Complaint Details</h1>
-              <p className="text-sm text-blue-200 mt-1">Ticket ID: {complaint.ticketId}</p>
+              <h1 className="text-2xl font-bold text-slate-950">Complaint Details</h1>
+              <p className="text-sm text-slate-600 mt-1">Ticket ID: {complaint.ticketId}</p>
             </div>
             <div
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-full ${getStatusColor(
@@ -574,8 +574,8 @@ const ComplaintDetailView = ({ complaint, onBack, onResolve, staffData }) => {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
-            <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20">
-              <h2 className="text-2xl font-bold text-white mb-4">{complaint.title}</h2>
+            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h2 className="text-2xl font-bold text-slate-950 mb-4">{complaint.title}</h2>
 
               <div className="flex flex-wrap gap-3 mb-6">
                 <span
@@ -591,11 +591,11 @@ const ComplaintDetailView = ({ complaint, onBack, onResolve, staffData }) => {
               </div>
 
               {complaint.priorityReason && (
-                <div className="mb-6 rounded-lg border border-cyan-300/30 bg-cyan-500/10 p-4">
-                  <h3 className="text-sm font-semibold text-cyan-100 mb-1">
+                <div className="mb-6 rounded-lg border border-cyan-200 bg-cyan-50 p-4">
+                  <h3 className="text-sm font-semibold text-cyan-800 mb-1">
                     Priority Classification
                   </h3>
-                  <p className="text-sm text-cyan-50/80">
+                  <p className="text-sm text-cyan-700">
                     Source: {complaint.prioritySource || "system"} - {complaint.priorityReason}
                   </p>
                 </div>
@@ -603,29 +603,29 @@ const ComplaintDetailView = ({ complaint, onBack, onResolve, staffData }) => {
 
               {complaint.description && (
                 <div className="mb-6">
-                  <h3 className="text-sm font-semibold text-white mb-2">Description</h3>
-                  <p className="text-white/80 leading-relaxed">{complaint.description}</p>
+                  <h3 className="text-sm font-semibold text-slate-950 mb-2">Description</h3>
+                  <p className="text-slate-700 leading-relaxed">{complaint.description}</p>
                 </div>
               )}
 
               {complaint.photoUrl && (
                 <div className="mb-6">
-                  <h3 className="text-sm font-semibold text-white mb-2">Attached Photo</h3>
+                  <h3 className="text-sm font-semibold text-slate-950 mb-2">Attached Photo</h3>
                   <img
                     src={complaint.photoUrl}
                     alt="Complaint"
-                    className="w-full rounded-lg border border-white/20"
+                    className="w-full rounded-lg border border-slate-200"
                   />
                 </div>
               )}
 
               {complaint.staffresolveproof?.photoUrlupdated && (
                 <div>
-                  <h3 className="text-sm font-semibold text-white mb-2">Resolution Proof</h3>
+                  <h3 className="text-sm font-semibold text-slate-950 mb-2">Resolution Proof</h3>
                   <img
                     src={complaint.staffresolveproof.photoUrlupdated}
                     alt="Resolution Proof"
-                    className="w-full rounded-lg border border-white/20"
+                    className="w-full rounded-lg border border-slate-200"
                   />
                 </div>
               )}
@@ -651,18 +651,18 @@ const ComplaintDetailView = ({ complaint, onBack, onResolve, staffData }) => {
               </div>
             </div>
 
-            <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20">
-              <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h3 className="text-lg font-bold text-slate-950 mb-4 flex items-center gap-2">
                 <MessageSquare className="w-5 h-5" />
                 Remarks & Updates
               </h3>
 
               {complaint.remarks.length === 0 ? (
-                <p className="text-white/60 text-center py-8">No remarks yet</p>
+                <p className="text-slate-500 text-center py-8">No remarks yet</p>
               ) : (
                 <div className="space-y-4 mb-6">
                   {complaint.remarks.map((remark, index) => (
-                    <div key={index} className="border-l-4 border-blue-400 bg-white/5 pl-4 py-3 rounded-r">
+                    <div key={index} className="border-l-4 border-blue-400 bg-slate-50 pl-4 py-3 rounded-r">
                       <div className="flex items-center gap-2 mb-1">
                         <span
                           className={`text-xs font-semibold px-2 py-1 rounded ${
@@ -675,16 +675,16 @@ const ComplaintDetailView = ({ complaint, onBack, onResolve, staffData }) => {
                         >
                           {remark.by.toUpperCase()}
                         </span>
-                        <span className="text-xs text-white/60">{formatDate(remark.date)}</span>
+                        <span className="text-xs text-slate-500">{formatDate(remark.date)}</span>
                       </div>
-                      <p className="text-white/90">{remark.message}</p>
+                      <p className="text-slate-800">{remark.message}</p>
                     </div>
                   ))}
                 </div>
               )}
 
               <div>
-                <label className="block text-sm font-semibold text-white mb-2">
+                <label className="block text-sm font-semibold text-slate-950 mb-2">
                   Add a Remark
                 </label>
                 <textarea
@@ -692,7 +692,7 @@ const ComplaintDetailView = ({ complaint, onBack, onResolve, staffData }) => {
                   onChange={(e) => setNewRemark(e.target.value)}
                   placeholder="Type your remark here..."
                   rows="3"
-                  className="w-full px-4 py-3 bg-white/10 border border-white/20 text-white placeholder-white/50 rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-transparent resize-none"
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-transparent resize-none"
                 />
                 <button
                   onClick={handleAddRemark}
@@ -706,22 +706,22 @@ const ComplaintDetailView = ({ complaint, onBack, onResolve, staffData }) => {
           </div>
 
           <div className="space-y-6">
-            <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20">
-              <h3 className="text-lg font-bold text-white mb-4">Timeline</h3>
+            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h3 className="text-lg font-bold text-slate-950 mb-4">Timeline</h3>
               <div className="space-y-4">
                 <div className="flex items-start gap-3">
                   <div className="w-2 h-2 bg-blue-400 rounded-full mt-2"></div>
                   <div>
-                    <p className="text-sm font-semibold text-white">Complaint Raised</p>
-                    <p className="text-xs text-white/60">{formatDate(complaint.createdAt)}</p>
+                    <p className="text-sm font-semibold text-slate-950">Complaint Raised</p>
+                    <p className="text-xs text-slate-500">{formatDate(complaint.createdAt)}</p>
                   </div>
                 </div>
                 {complaint.assignedStaffId && (
                   <div className="flex items-start gap-3">
                     <div className="w-2 h-2 bg-green-400 rounded-full mt-2"></div>
                     <div>
-                      <p className="text-sm font-semibold text-white">Assigned to You</p>
-                      <p className="text-xs text-white/60">Staff ID: {complaint.assignedStaffId}</p>
+                      <p className="text-sm font-semibold text-slate-950">Assigned to You</p>
+                      <p className="text-xs text-slate-500">Staff ID: {complaint.assignedStaffId}</p>
                     </div>
                   </div>
                 )}
@@ -729,8 +729,8 @@ const ComplaintDetailView = ({ complaint, onBack, onResolve, staffData }) => {
                   <div className="flex items-start gap-3">
                     <div className="w-2 h-2 bg-yellow-400 rounded-full mt-2"></div>
                     <div>
-                      <p className="text-sm font-semibold text-white">Due Date</p>
-                      <p className="text-xs text-white/60">
+                      <p className="text-sm font-semibold text-slate-950">Due Date</p>
+                      <p className="text-xs text-slate-500">
                         {new Date(complaint.dueDate).toLocaleDateString('en-IN')}
                       </p>
                     </div>
@@ -739,21 +739,21 @@ const ComplaintDetailView = ({ complaint, onBack, onResolve, staffData }) => {
               </div>
             </div>
 
-            <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20">
-              <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h3 className="text-lg font-bold text-slate-950 mb-4 flex items-center gap-2">
                 <MapPin className="w-5 h-5" />
                 Location
               </h3>
               <div className="space-y-2">
-                <p className="text-white/90">
+                <p className="text-slate-800">
                   <span className="font-semibold">City:</span> {complaint.location.city}
                 </p>
                 {complaint.location.lat && complaint.location.lng && (
                   <>
-                    <p className="text-white/90">
+                    <p className="text-slate-800">
                       <span className="font-semibold">Latitude:</span> {complaint.location.lat}
                     </p>
-                    <p className="text-white/90">
+                    <p className="text-slate-800">
                       <span className="font-semibold">Longitude:</span> {complaint.location.lng}
                     </p>
                     <a
@@ -769,22 +769,22 @@ const ComplaintDetailView = ({ complaint, onBack, onResolve, staffData }) => {
               </div>
             </div>
 
-            <div className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-6 border border-white/20">
-              <h3 className="text-lg font-bold text-white mb-4">Additional Information</h3>
+            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h3 className="text-lg font-bold text-slate-950 mb-4">Additional Information</h3>
               <div className="space-y-3">
                 <div>
-                  <p className="text-xs text-white/60">Ticket ID</p>
-                  <p className="text-sm font-semibold text-white">{complaint.ticketId}</p>
+                  <p className="text-xs text-slate-500">Ticket ID</p>
+                  <p className="text-sm font-semibold text-slate-950">{complaint.ticketId}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-white/60">Department</p>
-                  <p className="text-sm font-semibold text-white">
+                  <p className="text-xs text-slate-500">Department</p>
+                  <p className="text-sm font-semibold text-slate-950">
                     {getDeptLabel(complaint.dept)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-white/60">Priority</p>
-                  <p className="text-sm font-semibold text-white">
+                  <p className="text-xs text-slate-500">Priority</p>
+                  <p className="text-sm font-semibold text-slate-950">
                     {complaint.priority.toUpperCase()}
                   </p>
                 </div>
@@ -869,19 +869,19 @@ const ResolveComplaintPage = ({ complaint, onBack, onSuccess, staffData }) => {
   };
 
   return (
-    <div className="min-h-screen bg-[linear-gradient(135deg,#0f172a_0%,#12343b_48%,#1f2937_100%)]">
-      <header className="w-full bg-black/20 backdrop-blur-lg border-b border-white/10">
+    <div className="min-h-screen bg-[#f6f8fb] text-slate-950">
+      <header className="w-full border-b border-slate-200 bg-white/90 backdrop-blur-sm">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center gap-4">
             <button
               onClick={onBack}
-              className="p-2 text-white hover:bg-white/10 rounded-lg transition"
+              className="p-2 text-slate-600 hover:text-slate-950 hover:bg-slate-100 rounded-lg transition"
             >
               <ArrowLeft className="w-6 h-6" />
             </button>
             <div>
-              <h1 className="text-2xl font-bold text-white">Resolve Complaint</h1>
-              <p className="text-sm mt-1 text-blue-200">
+              <h1 className="text-2xl font-bold text-slate-950">Resolve Complaint</h1>
+              <p className="text-sm mt-1 text-slate-600">
                 Upload proof of resolution for ticket: {complaint.ticketId}
               </p>
             </div>
@@ -892,18 +892,18 @@ const ResolveComplaintPage = ({ complaint, onBack, onSuccess, staffData }) => {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <form
           onSubmit={handleSubmit}
-          className="bg-white/10 backdrop-blur-lg rounded-xl shadow-sm p-8 border border-white/20"
+          className="rounded-xl border border-slate-200 bg-white p-8 shadow-sm"
         >
-          <div className="mb-8 p-6 bg-white/5 rounded-lg border border-white/10">
-            <h2 className="text-xl font-bold text-white mb-4">Complaint Summary</h2>
+          <div className="mb-8 p-6 bg-slate-50 rounded-lg border border-slate-200">
+            <h2 className="text-xl font-bold text-slate-950 mb-4">Complaint Summary</h2>
             <div className="space-y-2">
-              <p className="text-white/90">
+              <p className="text-slate-800">
                 <span className="font-semibold">Title:</span> {complaint.title}
               </p>
-              <p className="text-white/90">
+              <p className="text-slate-800">
                 <span className="font-semibold">Ticket ID:</span> {complaint.ticketId}
               </p>
-              <p className="text-white/90">
+              <p className="text-slate-800">
                 <span className="font-semibold">Priority:</span>{' '}
                 {complaint.priority.toUpperCase()}
               </p>
@@ -911,17 +911,17 @@ const ResolveComplaintPage = ({ complaint, onBack, onSuccess, staffData }) => {
           </div>
 
           <div className="mb-8">
-            <label className="block text-sm font-semibold text-white mb-3">
-              Upload Resolution Proof <span className="text-red-400">*</span>
+            <label className="block text-sm font-semibold text-slate-950 mb-3">
+              Upload Resolution Proof <span className="text-red-500">*</span>
             </label>
-            <p className="text-sm text-white/70 mb-4">
+            <p className="text-sm text-slate-600 mb-4">
               Please upload a clear photo showing that the issue has been resolved
             </p>
             {!photoPreview ? (
-              <div className="border-2 border-dashed border-white/30 rounded-lg p-8 text-center hover:border-white/50 transition bg-white/5">
-                <Upload className="w-12 h-12 text-white/50 mx-auto mb-3" />
-                <p className="text-sm text-white/80 mb-2">Click to upload or drag and drop</p>
-                <p className="text-xs text-white/60 mb-4">PNG, JPG up to 5MB</p>
+              <div className="border-2 border-dashed border-slate-300 rounded-lg p-8 text-center hover:border-slate-400 transition bg-slate-50">
+                <Upload className="w-12 h-12 text-slate-400 mx-auto mb-3" />
+                <p className="text-sm text-slate-600 mb-2">Click to upload or drag and drop</p>
+                <p className="text-xs text-slate-500 mb-4">PNG, JPG up to 5MB</p>
                 <input
                   type="file"
                   accept="image/*"
@@ -941,7 +941,7 @@ const ResolveComplaintPage = ({ complaint, onBack, onSuccess, staffData }) => {
                 <img
                   src={photoPreview}
                   alt="Preview"
-                  className="w-full h-64 object-cover rounded-lg border border-white/20"
+                  className="w-full h-64 object-cover rounded-lg border border-slate-200"
                 />
                 <button
                   type="button"
@@ -952,11 +952,11 @@ const ResolveComplaintPage = ({ complaint, onBack, onSuccess, staffData }) => {
                 </button>
               </div>
             )}
-            {errors.photo && <p className="text-red-400 text-sm mt-2">{errors.photo}</p>}
+            {errors.photo && <p className="text-red-500 text-sm mt-2">{errors.photo}</p>}
           </div>
 
           <div className="mb-8">
-            <label className="block text-sm font-semibold text-white mb-2">
+            <label className="block text-sm font-semibold text-slate-950 mb-2">
               Resolution Notes (Optional)
             </label>
             <textarea
@@ -964,16 +964,16 @@ const ResolveComplaintPage = ({ complaint, onBack, onSuccess, staffData }) => {
               onChange={(e) => setResolutionNotes(e.target.value)}
               placeholder="Add any additional notes about how the issue was resolved..."
               rows="4"
-              className="w-full px-4 py-3 bg-white/10 border border-white/20 text-white placeholder-white/50 rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-transparent resize-none"
+              className="w-full px-4 py-3 bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-transparent resize-none"
             />
           </div>
 
-          <div className="mb-8 p-4 bg-yellow-500/20 border border-yellow-500/30 rounded-lg">
+          <div className="mb-8 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
             <div className="flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-yellow-400 flex-shrink-0 mt-0.5" />
+              <AlertCircle className="w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5" />
               <div>
-                <p className="text-sm font-semibold text-yellow-200 mb-1">Important</p>
-                <p className="text-sm text-yellow-100">
+                <p className="text-sm font-semibold text-yellow-800 mb-1">Important</p>
+                <p className="text-sm text-yellow-700">
                   Once you submit this resolution, the complaint will be marked as resolved at
                   the staff level. Please ensure the uploaded proof clearly shows the resolved
                   issue.
@@ -986,14 +986,14 @@ const ResolveComplaintPage = ({ complaint, onBack, onSuccess, staffData }) => {
             <button
               type="button"
               onClick={onBack}
-              className="flex-1 px-6 py-3 border-2 border-white/30 text-white font-semibold rounded-lg hover:bg-white/10 transition"
+              className="flex-1 px-6 py-3 border-2 border-slate-200 text-slate-700 font-semibold rounded-lg hover:bg-slate-100 transition"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !photoProof}
-              className="flex-1 px-6 py-3 bg-gradient-to-r from-green-600 to-emerald-600 text-white font-semibold rounded-lg hover:from-green-700 hover:to-emerald-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 px-6 py-3 bg-green-600 text-white font-semibold rounded-lg hover:bg-green-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSubmitting ? 'Submitting...' : 'Mark as Resolved'}
             </button>

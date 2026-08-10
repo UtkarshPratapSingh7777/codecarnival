@@ -1,0 +1,74 @@
+# Grievio Project Authentication & Authorization Flow
+
+This document outlines how authentication (verifying who a user is) and authorization (verifying what a user can do) work in the Grievio project, including the recent migration to a stateful Access and Refresh Token architecture.
+
+---
+
+## 1. User Types & Roles
+The system distinguishes between three types of users:
+- **Citizen:** Can raise complaints, view their own complaints, and add remarks.
+- **Staff:** Assigned to specific departments/locations. Can view assigned complaints, update status, resolve complaints, and upload proof of work.
+- **Admin:** Oversees complaints in their department/location. Can view analytics, assign complaints to staff, verify staff resolutions, and escalate issues.
+
+---
+
+## 2. Authentication Flow (Login & Signup)
+
+When a user logs in or registers, the following process occurs:
+
+1. **Credentials Submission:** The user submits their email/password (and other details for registration) to the backend.
+2. **Backend Verification:** The backend verifies the credentials.
+3. **Token Generation:** 
+   - **Access Token:** A short-lived JSON Web Token (JWT) is generated using `JWT_SECRET` (valid for 15 minutes). This is used for accessing protected resources.
+   - **Refresh Token:** A long-lived JWT is generated using `JWT_REFRESH_SECRET` (valid for 7 days).
+4. **Stateful Session Storage:** The newly generated `refreshToken` is saved directly into the user's document in the database (Admin, Citizen, or Staff collections). This makes session management stateful and allows for remote revocation.
+5. **Response:** Both tokens are sent back to the frontend.
+6. **Frontend Storage:** The frontend React application saves the `token`, `refreshToken`, and `userType` in `localStorage`.
+
+---
+
+## 3. Authorization (Accessing Protected Resources)
+
+Once authenticated, the user navigates the application and makes API requests:
+
+1. **Frontend Interceptor:** An Axios interceptor in `frontend/src/utils/api.js` (`apiClient`) automatically intercepts every outgoing HTTP request.
+2. **Token Attachment:** The interceptor attaches the short-lived `token` (Access Token) to the `Authorization` HTTP header of the request.
+3. **Backend Middleware Validation:** 
+   - The backend `auth` middleware intercepts the incoming request.
+   - It extracts the token from the header and verifies its signature using `JWT_SECRET`.
+   - It decodes the token payload to identify the user ID and user type.
+   - If the token is valid, the request proceeds to the specific controller logic.
+   - The controller then enforces role-based access logic (e.g., ensuring a Citizen is only accessing their own complaints, or a Staff member is only resolving a complaint assigned to them).
+
+---
+
+## 4. Silent Token Refresh Flow
+
+Since the Access Token is short-lived (15 minutes), it will eventually expire while the user is using the app. We handle this securely without interrupting the user:
+
+1. **Token Expiration:** The user makes an API request with an expired Access Token.
+2. **401 Unauthorized:** The backend `auth` middleware fails to verify the token and returns a `401 Unauthorized` error.
+3. **Frontend Interception:** The frontend Axios response interceptor catches the `401` error before the application code even sees it.
+4. **Refresh Request:** The interceptor pauses the original request and sends a `POST` request to the appropriate refresh endpoint (e.g., `/api/citizen/refresh`) including the `refreshToken` stored in `localStorage`.
+5. **Backend Refresh Logic:** 
+   - The backend verifies the `refreshToken` signature using `JWT_REFRESH_SECRET`.
+   - It checks the database to ensure the provided `refreshToken` matches the one currently stored for that user.
+   - **Refresh Token Rotation:** If valid, the backend generates a *new* Access Token (15m) and a *new* Refresh Token (7d).
+   - The database is updated with the new Refresh Token, immediately invalidating the old one.
+6. **Retry Original Request:** 
+   - The frontend receives the new tokens and updates `localStorage`.
+   - The interceptor automatically updates the `Authorization` header on the paused original request and retries it.
+   - The user seamlessly receives their data without being redirected to the login screen.
+7. **Fallback:** If the refresh token itself is expired, invalid, or does not match the database (e.g., the user was revoked), the refresh request fails. The interceptor then clears `localStorage` and redirects the user to the login page.
+
+---
+
+## 5. Logout & Session Revocation Flow
+
+The stateful refresh token architecture allows us to securely terminate sessions:
+
+1. **Logout Action:** The user clicks "Logout" in the frontend.
+2. **API Call:** The frontend sends a request to the appropriate logout endpoint (e.g., `/api/admin/logout`) passing the current `refreshToken`.
+3. **Database Clearing:** The backend finds the user in the database and sets their `refreshToken` field to `null` or an empty string. 
+   - Even if an attacker has stolen the refresh token, it will no longer work because it has been cleared from the database.
+4. **Frontend Cleanup:** The frontend clears `token`, `refreshToken`, and `userType` from `localStorage` and redirects to the login screen.

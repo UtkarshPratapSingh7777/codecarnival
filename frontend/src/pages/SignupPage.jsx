@@ -139,12 +139,12 @@ const SignupPage = () => {
                       className="w-full border border-slate-200 rounded-lg py-3 pl-12 pr-4 text-slate-900 focus:outline-none focus:border-cyan-500 transition"
                       required
                     >
-                      <option value="" className="bg-gray-800">Select Department</option>
-                      <option value="roads" className="bg-gray-800">Roads</option>
-                      <option value="water" className="bg-gray-800">Water</option>
-                      <option value="waste" className="bg-gray-800">Waste Management</option>
-                      <option value="electricity" className="bg-gray-800">Electricity</option>
-                      <option value="other" className="bg-gray-800">Other</option>
+                      <option value="">Select Department</option>
+                      <option value="roads">Roads</option>
+                      <option value="water">Water</option>
+                      <option value="waste">Waste Management</option>
+                      <option value="electricity">Electricity</option>
+                      <option value="other">Other</option>
                     </select>
                   </div>
                 </div>
