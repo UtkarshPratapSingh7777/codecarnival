@@ -12,7 +12,16 @@ const Activityrouter=require("./routes/activity");
 const Reportrouter=require("./routes/report");
 const cors=require("cors");
 app.use(express.json());
-app.use(cors({ origin: CLIENT_ORIGIN, credentials: true }));
+app.use((req, res, next) => {
+  res.header("Access-Control-Allow-Private-Network", "true");
+  next();
+});
+app.use(cors({ 
+  origin: function (origin, callback) {
+    callback(null, true);
+  },
+  credentials: true 
+}));
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 app.get("/api/health", (req, res) => {
